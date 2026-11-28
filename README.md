@@ -1,12 +1,12 @@
 # Mie — Ask Mie. Mie buys it for you.
 
-> **One sentence:** Mie is an AI agent wallet on Solana that buys game top-ups and gift cards for you in plain chat — and locks every payment in escrow so the seller can't scam you.
+> **One sentence:** Mie is an AI agent wallet on Solana that buys game top-ups and gift cards for you in plain chat, and locks every payment in escrow so the seller can't scam you.
 
 Built for the **Dev3pack Global Hackathon** (27–29 Nov 2026, Solana track). Devnet demo, not real money.
 
 ## The problem
 
-Nigerian gamers buy COD Mobile CP, Free Fire diamonds and gift cards through WhatsApp and Instagram sellers — and get scammed. Players lose ₦30,000–₦50,000 to sellers who take the Naira and never deliver. The existing stores (NaijaCP, KolaGold, Codashop) work, but they are centralised shops: you trust the shop. Mie removes the trust: the buyer pays USDC into a Solana escrow, the seller delivers, the buyer confirms, and only then is the seller paid. No delivery, no payment — enforced by code, not by customer support.
+Nigerian gamers buy COD Mobile CP, Free Fire diamonds and gift cards through WhatsApp and Instagram sellers — and get scammed. Players lose ₦30,000–₦50,000 to sellers who take the Naira and never deliver. The existing stores (NaijaCP, KolaGold, Codashop) work, but they are centralised shops: you trust the shop. Mie removes the trust: the buyer pays USDC into a Solana escrow, the seller delivers, the buyer confirms, and only then is the seller paid. No delivery, no payment, enforced by code, not by customer support.
 
 ## Why Solana
 
