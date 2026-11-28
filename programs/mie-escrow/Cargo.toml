@@ -1,0 +1,20 @@
+[package]
+name = "mie-escrow"
+version = "0.1.0"
+description = "Escrow program for Mie — AI agent wallet top-ups on Solana"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "mie_escrow"
+
+[features]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+cpi = ["no-entrypoint"]
+default = []
+
+[dependencies]
+anchor-lang = "0.31.0"
+anchor-spl = "0.31.0"

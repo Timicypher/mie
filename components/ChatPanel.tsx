@@ -1,0 +1,164 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useWallet } from "@solana/wallet-adapter-react";
+import MessageBubble, { type ChatMessage } from "./MessageBubble";
+
+const QUICK_ACTIONS = [
+  "Buy me 80 CP",
+  "Convert 0.5 SOL to USDC",
+  "What's my balance?",
+  "Mint this NFT at 6pm",
+];
+
+const GREETING: ChatMessage = {
+  role: "agent",
+  text: "Hi, I'm Mie — your agent wallet on Solana. Tell me what to buy, swap or schedule, and I'll handle it inside your spending limit.\n\nTry: “Buy me 80 CP” or “Convert 0.5 SOL to USDC”.",
+};
+
+/**
+ * The chat panel — Mie's home screen. Sends messages to /api/chat and
+ * renders the agent's replies. Voice-out uses /api/voice.
+ * `externalMessage` lets the catalog send a message ("Buy me 80 CP").
+ */
+export default function ChatPanel({
+  onOrderCreated,
+  externalMessage,
+}: {
+  onOrderCreated?: () => void;
+  externalMessage?: { text: string; nonce: number } | null;
+}) {
+  const { publicKey } = useWallet();
+  const [messages, setMessages] = useState<ChatMessage[]>([GREETING]);
+  const [input, setInput] = useState("");
+  const [sending, setSending] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const sendRef = useRef(send);
+  sendRef.current = send;
+
+  async function send(text: string) {
+    const trimmed = text.trim();
+    if (!trimmed || sending) return;
+    setInput("");
+    setMessages((m) => [...m, { role: "user", text: trimmed }]);
+    setSending(true);
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: trimmed,
+          walletAddress: publicKey?.toBase58() ?? null,
+        }),
+      });
+      const data = (await res.json()) as {
+        reply?: string;
+        error?: string;
+      };
+      const reply =
+        data.reply ?? data.error ?? "Something went wrong — try again.";
+      setMessages((m) => [...m, { role: "agent", text: reply }]);
+      if (data.reply) onOrderCreated?.();
+    } catch {
+      setMessages((m) => [
+        ...m,
+        { role: "agent", text: "I couldn't reach the server. Try again." },
+      ]);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  // Messages sent from outside the panel (e.g. the catalog's Buy button).
+  useEffect(() => {
+    if (externalMessage) void sendRef.current(externalMessage.text);
+    // Only re-run when a new external message arrives.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [externalMessage?.nonce]);
+
+  async function speak(text: string) {
+    if (speaking) return;
+    setSpeaking(true);
+    try {
+      const res = await fetch("/api/voice", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
+      if (!res.ok) return;
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      if (audioRef.current) audioRef.current.pause();
+      const audio = new Audio(url);
+      audioRef.current = audio;
+      audio.onended = () => setSpeaking(false);
+      await audio.play();
+    } catch {
+      setSpeaking(false);
+    }
+  }
+
+  return (
+    <section className="flex flex-col rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+        <h2 className="text-sm font-semibold">Chat with Mie</h2>
+        <p className="text-xs text-zinc-500 dark:text-zinc-400">
+          {publicKey
+            ? "Wallet connected — I can spend inside your limit."
+            : "Connect your wallet so I can buy and swap for you."}
+        </p>
+      </div>
+
+      <div className="flex max-h-[420px] flex-col gap-3 overflow-y-auto px-4 py-4">
+        {messages.map((message, i) => (
+          <MessageBubble
+            key={i}
+            message={message}
+            onSpeak={speak}
+            speaking={speaking}
+          />
+        ))}
+        {sending && (
+          <div className="text-xs text-zinc-400">Mie is thinking…</div>
+        )}
+      </div>
+
+      <div className="flex flex-wrap gap-2 px-4 pb-3">
+        {QUICK_ACTIONS.map((action) => (
+          <button
+            key={action}
+            type="button"
+            onClick={() => void send(action)}
+            disabled={sending}
+            className="rounded-full border border-zinc-200 px-3 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+          >
+            {action}
+          </button>
+        ))}
+      </div>
+
+      <form
+        className="flex gap-2 border-t border-zinc-200 p-3 dark:border-zinc-800"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void send(input);
+        }}
+      >
+        <input
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="Ask Mie… e.g. buy me 80 CP"
+          className="min-w-0 flex-1 rounded-full border border-zinc-300 bg-transparent px-4 py-2 text-sm outline-none focus:border-violet-500 dark:border-zinc-700"
+        />
+        <button
+          type="submit"
+          disabled={sending || !input.trim()}
+          className="rounded-full bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-50"
+        >
+          Send
+        </button>
+      </form>
+    </section>
+  );
+}

@@ -1,0 +1,41 @@
+"use client";
+
+import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
+import { useWallet } from "@solana/wallet-adapter-react";
+import { useWalletBalance } from "@/hooks/useWalletBalance";
+import { shortenAddress } from "@/lib/solana";
+
+/**
+ * Top bar: brand, devnet badge, wallet connect button, balances.
+ * Nothing else — no chat logic, no catalog.
+ */
+export default function WalletBar() {
+  const { publicKey } = useWallet();
+  const { sol, usdc, loading } = useWalletBalance();
+
+  return (
+    <header className="sticky top-0 z-10 border-b border-zinc-200 bg-white/90 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/90">
+      <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-3">
+        <div className="flex items-center gap-2">
+          <span className="text-xl font-bold tracking-tight">Mie</span>
+          <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-semibold text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">
+            DEVNET
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          {publicKey && (
+            <div className="hidden text-right text-xs leading-tight text-zinc-600 sm:block dark:text-zinc-400">
+              <div>{shortenAddress(publicKey.toBase58())}</div>
+              <div>
+                {loading
+                  ? "…"
+                  : `${sol?.toFixed(2) ?? "—"} SOL · ${usdc?.toFixed(2) ?? "—"} USDC`}
+              </div>
+            </div>
+          )}
+          <WalletMultiButton className="!rounded-full !bg-violet-600 !text-sm hover:!bg-violet-700" />
+        </div>
+      </div>
+    </header>
+  );
+}
