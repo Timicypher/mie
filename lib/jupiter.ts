@@ -10,12 +10,17 @@
  * programs, so on devnet `buildSwapTransaction` refuses and explains why
  * instead of returning a transaction that could never land. Real on-chain
  * swaps are a post-hackathon step (mainnet + a real supplier flow).
+ *
+ * 28 Nov 2026: Jupiter retired the v6 quote API (quote-api.jup.ag/v6
+ * returns an empty reply, which surfaced in the app as "fetch failed").
+ * Migrated to the v1 API at api.jup.ag/swap/v1 — verified live, same
+ * response shape, no API key needed for quotes.
  */
 import { PublicKey } from "@solana/web3.js";
 import { USDC_MINT_MAINNET, SOL_MINT } from "./solana";
 
-const JUPITER_QUOTE_API = "https://quote-api.jup.ag/v6/quote";
-const JUPITER_SWAP_API = "https://quote-api.jup.ag/v6/swap";
+const JUPITER_QUOTE_API = "https://api.jup.ag/swap/v1/quote";
+const JUPITER_SWAP_API = "https://api.jup.ag/swap/v1/swap";
 
 export interface JupiterQuote {
   inputMint: string;

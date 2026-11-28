@@ -24,13 +24,19 @@ export default function WalletBar() {
         </div>
         <div className="flex items-center gap-2">
           {publicKey && (
-            <div className="hidden text-right text-xs leading-tight text-zinc-600 sm:block dark:text-zinc-400">
+            <div className="text-right text-xs leading-tight text-zinc-600 dark:text-zinc-400">
               <div>{shortenAddress(publicKey.toBase58())}</div>
               <div>
                 {loading
                   ? "…"
                   : `${sol?.toFixed(2) ?? "—"} SOL · ${usdc?.toFixed(2) ?? "—"} USDC`}
               </div>
+              {!loading && sol === 0 && usdc === 0 && (
+                <div className="max-w-44 text-[11px] leading-tight text-amber-600 dark:text-amber-400">
+                  No devnet funds on this wallet — connect the dev wallet
+                  (3L2A…EeC) or claim SOL/USDC from the faucet.
+                </div>
+              )}
             </div>
           )}
           <WalletMultiButton className="!rounded-full !bg-violet-600 !text-sm hover:!bg-violet-700" />
