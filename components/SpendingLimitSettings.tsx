@@ -5,7 +5,7 @@ import { useWallet } from "@solana/wallet-adapter-react";
 import { DEFAULT_DAILY_LIMIT_USD } from "@/lib/agent/guardrails";
 
 /**
- * Daily spending limit setting. Mie refuses any action that would pass it.
+ * Daily spending limit setting. Gumi refuses any action that would pass it.
  * Saved per wallet via /api/limits.
  */
 export default function SpendingLimitSettings() {
@@ -49,7 +49,7 @@ export default function SpendingLimitSettings() {
     <section className="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
       <h2 className="text-sm font-semibold">Spending limit</h2>
       <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-        Mie never spends past this in a day. Defaults to $
+        Gumi never spends past this in a day. Defaults to $
         {DEFAULT_DAILY_LIMIT_USD}.
       </p>
       <div className="mt-3 flex items-center gap-2">

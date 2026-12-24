@@ -1,5 +1,5 @@
 /**
- * Shared domain types for Mie.
+ * Shared domain types for Gumi.
  * Kept in one small file so lib/, components/ and routes all import from here
  * instead of defining their own copies.
  */

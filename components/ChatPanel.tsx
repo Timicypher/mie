@@ -11,13 +11,22 @@ const QUICK_ACTIONS = [
   "Mint this NFT at 6pm",
 ];
 
-const GREETING: ChatMessage = {
-  role: "agent",
-  text: "Hi, I'm Mie — your agent wallet on Solana. Tell me what to buy, swap or schedule, and I'll handle it inside your spending limit.\n\nTry: “Buy me 80 CP” or “Convert 0.5 SOL to USDC”.",
-};
+const NAME_KEY = "gumi-user-name";
+
+function greetingFor(name: string | null): ChatMessage {
+  const hello = name
+    ? `Hi ${name}, I'm Gumi — your agent wallet on Solana.`
+    : `Hi, I'm Gumi — your agent wallet on Solana.`;
+  return {
+    role: "agent",
+    text:
+      `${hello} Tell me what to buy, swap or schedule, and I'll handle it ` +
+      `inside your spending limit.\n\nTry: “Buy me 80 CP” or “Convert 0.5 SOL to USDC”.`,
+  };
+}
 
 /**
- * The chat panel — Mie's home screen. Sends messages to /api/chat and
+ * The chat panel — Gumi's home screen. Sends messages to /api/chat and
  * renders the agent's replies. Voice-out uses /api/voice.
  * `externalMessage` lets the catalog send a message ("Buy me 80 CP").
  */
@@ -29,7 +38,9 @@ export default function ChatPanel({
   externalMessage?: { text: string; nonce: number } | null;
 }) {
   const { publicKey } = useWallet();
-  const [messages, setMessages] = useState<ChatMessage[]>([GREETING]);
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    greetingFor(null),
+  ]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [speaking, setSpeaking] = useState(false);
@@ -69,6 +80,20 @@ export default function ChatPanel({
       setSending(false);
     }
   }
+
+  // Greet by name when the landing page knows it — only while the
+  // greeting is still the only message.
+  useEffect(() => {
+    try {
+      const name = localStorage.getItem(NAME_KEY);
+      if (!name) return;
+      setMessages((m) =>
+        m.length === 1 && m[0].role === "agent" ? [greetingFor(name)] : m
+      );
+    } catch {
+      // No storage — the plain greeting stays.
+    }
+  }, []);
 
   // Messages sent from outside the panel (e.g. the catalog's Buy button).
   useEffect(() => {
@@ -121,7 +146,7 @@ export default function ChatPanel({
   return (
     <section className="flex flex-col rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
       <div className="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
-        <h2 className="text-sm font-semibold">Chat with Mie</h2>
+        <h2 className="text-sm font-semibold">Chat with Gumi</h2>
         <p className="text-xs text-zinc-500 dark:text-zinc-400">
           {publicKey
             ? "Wallet connected — I can spend inside your limit."
@@ -139,7 +164,7 @@ export default function ChatPanel({
           />
         ))}
         {sending && (
-          <div className="text-xs text-zinc-400">Mie is thinking…</div>
+          <div className="text-xs text-zinc-400">Gumi is thinking…</div>
         )}
       </div>
 
@@ -167,7 +192,7 @@ export default function ChatPanel({
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Ask Mie… e.g. buy me 80 CP"
+          placeholder="Ask Gumi… e.g. buy me 80 CP"
           className="min-w-0 flex-1 rounded-full border border-zinc-300 bg-transparent px-4 py-2 text-sm outline-none focus:border-violet-500 dark:border-zinc-700"
         />
         <button

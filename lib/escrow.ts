@@ -1,5 +1,5 @@
 /**
- * Anchor program client for the Mie escrow program — nothing else lives here.
+ * Anchor program client for the Gumi escrow program — nothing else lives here.
  * Builds the initialize / confirm / refund instructions; the user's wallet
  * signs them. No agent logic, no swaps, no UI.
  *
@@ -70,14 +70,16 @@ const MIE_ESCROW_IDL = {
   instructions: [
     {
       name: "initializeEscrow",
-      discriminator: [0, 1, 2, 3, 4, 5, 6, 7],
+      discriminator: [243, 160, 77, 153, 11, 92, 48, 209],
       accounts: [
         { name: "escrow", writable: true, signer: false },
         { name: "buyer", writable: true, signer: true },
         { name: "seller", writable: false, signer: false },
         { name: "buyerUsdc", writable: true, signer: false },
         { name: "escrowUsdc", writable: true, signer: false },
+        { name: "usdcMint", writable: false, signer: false },
         { name: "tokenProgram", writable: false, signer: false },
+        { name: "associatedTokenProgram", writable: false, signer: false },
         { name: "systemProgram", writable: false, signer: false },
         { name: "rent", writable: false, signer: false },
       ],
@@ -89,25 +91,27 @@ const MIE_ESCROW_IDL = {
     },
     {
       name: "confirmDelivery",
-      discriminator: [8, 9, 10, 11, 12, 13, 14, 15],
+      discriminator: [11, 109, 227, 53, 179, 190, 88, 155],
       accounts: [
         { name: "escrow", writable: true, signer: false },
         { name: "buyer", writable: false, signer: true },
         { name: "seller", writable: false, signer: false },
         { name: "escrowUsdc", writable: true, signer: false },
         { name: "sellerUsdc", writable: true, signer: false },
+        { name: "usdcMint", writable: false, signer: false },
         { name: "tokenProgram", writable: false, signer: false },
       ],
       args: [],
     },
     {
       name: "refund",
-      discriminator: [16, 17, 18, 19, 20, 21, 22, 23],
+      discriminator: [2, 96, 183, 251, 63, 208, 46, 46],
       accounts: [
         { name: "escrow", writable: true, signer: false },
         { name: "buyer", writable: false, signer: true },
         { name: "buyerUsdc", writable: true, signer: false },
         { name: "escrowUsdc", writable: true, signer: false },
+        { name: "usdcMint", writable: false, signer: false },
         { name: "tokenProgram", writable: false, signer: false },
       ],
       args: [],
@@ -116,13 +120,15 @@ const MIE_ESCROW_IDL = {
   accounts: [
     {
       name: "escrow",
-      discriminator: [24, 25, 26, 27, 28, 29, 30, 31],
+      discriminator: [31, 213, 123, 187, 186, 22, 218, 155],
     },
   ],
   errors: [
     { code: 6000, name: "EscrowAlreadySettled", msg: "Escrow already settled" },
     { code: 6001, name: "EscrowNotExpired", msg: "Escrow has not expired yet" },
     { code: 6002, name: "Unauthorized", msg: "Unauthorized" },
+    { code: 6003, name: "InvalidAmount", msg: "Amount must be greater than zero" },
+    { code: 6004, name: "OrderIdTooLong", msg: "Order ID is too long (max 32 chars)" },
   ],
   types: [],
 } as unknown as anchor.Idl;
@@ -201,7 +207,9 @@ export async function buildInitializeEscrowInstruction(
       seller: params.seller,
       buyerUsdc,
       escrowUsdc,
+      usdcMint: USDC_MINT_DEVNET,
       tokenProgram: TOKEN_PROGRAM_ID,
+      associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
       systemProgram: anchor.web3.SystemProgram.programId,
       rent: anchor.web3.SYSVAR_RENT_PUBKEY,
     })
@@ -245,6 +253,7 @@ export async function buildConfirmDeliveryInstruction(
       seller: params.seller,
       escrowUsdc,
       sellerUsdc,
+      usdcMint: USDC_MINT_DEVNET,
       tokenProgram: TOKEN_PROGRAM_ID,
     })
     .instruction();
@@ -279,6 +288,7 @@ export async function buildRefundInstruction(
       buyer: params.buyer,
       buyerUsdc,
       escrowUsdc,
+      usdcMint: USDC_MINT_DEVNET,
       tokenProgram: TOKEN_PROGRAM_ID,
     })
     .instruction();

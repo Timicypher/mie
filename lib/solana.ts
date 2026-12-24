@@ -2,7 +2,7 @@
  * Solana connection + devnet config.
  * Nothing else lives here — no swaps, no escrow, no agent logic.
  *
- * Mie is a DEVNET-ONLY demo for the Dev3pack hackathon. Never point this at
+ * Gumi is a DEVNET-ONLY demo for the Dev3pack hackathon. Never point this at
  * mainnet and never use a wallet that holds real funds.
  */
 import { Connection, PublicKey, clusterApiUrl } from "@solana/web3.js";

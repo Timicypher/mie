@@ -22,7 +22,7 @@ export interface ChatInput {
 
 /**
  * Optional LLM polish: when an OpenAI key is set, the tool reply is
- * rewritten in Mie's voice. Without a key the tool reply is returned as-is,
+ * rewritten in Gumi's voice. Without a key the tool reply is returned as-is,
  * so the demo works with no API key at all. NoahAI keys are accepted in env
  * but the Noah endpoint is not wired yet — that is a post-hackathon step.
  */
