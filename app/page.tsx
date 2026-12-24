@@ -4,12 +4,13 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import SupportedWallets from "@/components/SupportedWallets";
 
-const NAME_KEY = "gumi-user-name";
+const NAME_KEY = "mie-user-name";
+const LEGACY_NAME_KEY = "gumi-user-name";
 
 const MENU_CARDS = [
   {
     href: "/chat",
-    title: "Chat with Gumi",
+    title: "Chat with mie",
     detail: "Ask for a top-up, a swap, or anything else.",
   },
   {
@@ -25,19 +26,19 @@ const MENU_CARDS = [
   {
     href: "/schedule",
     title: "Schedule",
-    detail: "Tell Gumi to do something later, like mint at 6pm.",
+    detail: "Tell mie to do something later, like mint at 6pm.",
   },
   {
     href: "/settings",
     title: "Settings",
-    detail: "Your daily spending limit — Gumi never passes it.",
+    detail: "Your daily spending limit — mie never passes it.",
   },
 ];
 
 /**
- * Landing page: Gumi introduces himself. First visit asks for the
+ * Landing page: mie introduces himself. First visit asks for the
  * visitor's name; every visit after that greets them by name and
- * asks what Gumi can do today. The old one-page home is now split
+ * asks what mie can do today. The old one-page home is now split
  * into pages behind the hamburger menu.
  */
 export default function Home() {
@@ -48,7 +49,10 @@ export default function Home() {
 
   useEffect(() => {
     try {
-      setName(localStorage.getItem(NAME_KEY));
+      setName(
+        localStorage.getItem(NAME_KEY) ??
+          localStorage.getItem(LEGACY_NAME_KEY)
+      );
     } catch {
       // No storage — ask for the name every visit.
     }
@@ -75,7 +79,7 @@ export default function Home() {
           Your AI agent on Solana
         </p>
         <h1 className="mt-1 text-3xl font-bold tracking-tight">
-          Hi, I&apos;m Gumi.
+          Hi, I&apos;m mie.
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
           I buy game top-ups for you, swap SOL to USDC, and run things on

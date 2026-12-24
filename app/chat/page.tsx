@@ -9,7 +9,7 @@ export const instant = false;
 
 /**
  * Chat page. A `?say=` link (from the Top-ups page) sends that
- * message to Gumi as soon as the page loads.
+ * message to mie as soon as the page loads.
  */
 export default async function ChatPage({
   searchParams,

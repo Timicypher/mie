@@ -12,7 +12,7 @@ export default function TopupsPage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Top-ups</h1>
         <p className="text-sm text-zinc-500 dark:text-zinc-400">
-          Game credit and gift cards. Buying one asks Gumi in chat.
+          Game credit and gift cards. Buying one asks mie in chat.
         </p>
       </div>
       <CatalogGrid

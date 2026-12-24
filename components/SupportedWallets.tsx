@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
 
 /**
- * Mini rectangle showing the wallets Gumi supports.
+ * Mini rectangle showing the wallets mie supports.
  * Tap a wallet to connect it directly; tap the connected one to
  * disconnect. If a wallet isn't installed, its install page opens
  * instead. The list comes from the adapters registered in

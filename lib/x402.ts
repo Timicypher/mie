@@ -4,7 +4,7 @@
  *
  * x402 (https://www.x402.org) is the HTTP 402 "payment required" protocol:
  * a server answers with what a resource costs, the client pays, then retries
- * with a payment signature header. Gumi uses it for the paid data calls the
+ * with a payment signature header. mie uses it for the paid data calls the
  * agent makes (live price lookups, supplier calls) — tiny USDC amounts that
  * only make sense because Solana fees are fractions of a cent.
  *

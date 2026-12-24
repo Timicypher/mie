@@ -1,5 +1,5 @@
 /**
- * Agent tools — one function per thing Gumi can do.
+ * Agent tools — one function per thing mie can do.
  * Tools do the work; intents.ts decides which tool runs; guardrails.ts
  * decides whether money tools are allowed to run.
  */

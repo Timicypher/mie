@@ -1,5 +1,5 @@
 /**
- * Anchor program client for the Gumi escrow program — nothing else lives here.
+ * Anchor program client for the mie escrow program — nothing else lives here.
  * Builds the initialize / confirm / refund instructions; the user's wallet
  * signs them. No agent logic, no swaps, no UI.
  *

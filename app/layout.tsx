@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Gumi — Ask Gumi. Gumi buys it for you.",
+  title: "mie — Ask mie. mie buys it for you.",
   description:
     "An AI agent wallet on Solana. Chat to buy game top-ups and gift cards through escrow, swap SOL to USDC, and schedule actions — on devnet.",
 };

@@ -34,7 +34,7 @@ export default function ScheduleForm({
         }),
       });
       if (res.ok) {
-        setStatus("Scheduled — Gumi will run it at that time.");
+        setStatus("Scheduled — mie will run it at that time.");
         setAction("");
         setRunAt("");
         onScheduled?.();
@@ -56,7 +56,7 @@ export default function ScheduleForm({
         <input
           value={action}
           onChange={(e) => setAction(e.target.value)}
-          placeholder="What should Gumi do?"
+          placeholder="What should mie do?"
           disabled={!publicKey}
           className="rounded-lg border border-zinc-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-violet-500 disabled:opacity-50 dark:border-zinc-700"
         />
