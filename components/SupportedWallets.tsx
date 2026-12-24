@@ -10,6 +10,14 @@ import { useWallet } from "@solana/wallet-adapter-react";
  * instead. The list comes from the adapters registered in
  * WalletProvider, so it never drifts from what the app can connect.
  */
+
+/**
+ * The kit calls it "Trust"; people know it as Trust Wallet.
+ * Identity and connecting still use adapter.name — this is display only.
+ */
+const DISPLAY_NAMES: Record<string, string> = {
+  Trust: "Trust Wallet",
+};
 export default function SupportedWallets() {
   const { wallets, wallet, connected, connecting, disconnect } = useWallet();
   const [busy, setBusy] = useState<string | null>(null);
@@ -47,7 +55,7 @@ export default function SupportedWallets() {
             : "Devnet only — pick one"}
         </span>
       </div>
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <div className="flex flex-wrap gap-2">
         {wallets.map(({ adapter, readyState }) => {
           const isActive = connected && wallet?.adapter.name === adapter.name;
           const isBusy = busy === adapter.name;
@@ -71,7 +79,7 @@ export default function SupportedWallets() {
                 alt=""
                 className="h-6 w-6 rounded-full"
               />
-              <span>{adapter.name}</span>
+              <span>{DISPLAY_NAMES[adapter.name] ?? adapter.name}</span>
               {isActive && <span aria-label="connected">●</span>}
               {isBusy && <span>…</span>}
             </button>
