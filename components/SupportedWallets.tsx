@@ -1,0 +1,89 @@
+"use client";
+
+import { useState } from "react";
+import { useWallet } from "@solana/wallet-adapter-react";
+
+/**
+ * Mini rectangle showing the wallets Mie supports.
+ * Tap a wallet to connect it directly; tap the connected one to
+ * disconnect. If a wallet isn't installed, its install page opens
+ * instead. The list comes from the adapters registered in
+ * WalletProvider, so it never drifts from what the app can connect.
+ */
+export default function SupportedWallets() {
+  const { wallets, wallet, connected, connecting, disconnect } = useWallet();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+
+  async function onTap(name: string, url: string, readyState: string) {
+    if (connected && wallet?.adapter.name === name) {
+      await disconnect();
+      return;
+    }
+    if (readyState === "NotDetected") {
+      window.open(url, "_blank", "noopener");
+      return;
+    }
+    const entry = wallets.find((w) => w.adapter.name === name);
+    if (!entry) return;
+    setBusy(name);
+    setFailed(null);
+    try {
+      await entry.adapter.connect();
+    } catch {
+      setFailed(name);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <section className="rounded-2xl border border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold">Connect a wallet</h2>
+        <span className="text-[11px] text-zinc-400">
+          {connected
+            ? `Connected: ${wallet?.adapter.name}`
+            : "Devnet only — pick one"}
+        </span>
+      </div>
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        {wallets.map(({ adapter, readyState }) => {
+          const isActive = connected && wallet?.adapter.name === adapter.name;
+          const isBusy = busy === adapter.name;
+          return (
+            <button
+              key={adapter.name}
+              type="button"
+              onClick={() =>
+                void onTap(adapter.name, adapter.url, readyState)
+              }
+              disabled={connecting || busy !== null}
+              className={`flex shrink-0 items-center gap-2 rounded-full border px-3 py-2 text-xs font-medium disabled:opacity-50 ${
+                isActive
+                  ? "border-violet-600 bg-violet-50 text-violet-700 dark:border-violet-400 dark:bg-violet-900/30 dark:text-violet-300"
+                  : "border-zinc-200 text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              }`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={adapter.icon}
+                alt=""
+                className="h-6 w-6 rounded-full"
+              />
+              <span>{adapter.name}</span>
+              {isActive && <span aria-label="connected">●</span>}
+              {isBusy && <span>…</span>}
+            </button>
+          );
+        })}
+      </div>
+      {failed && (
+        <p className="mt-1 text-[11px] text-amber-600 dark:text-amber-400">
+          Could not connect {failed} — is the wallet unlocked and set to
+          devnet?
+        </p>
+      )}
+    </section>
+  );
+}

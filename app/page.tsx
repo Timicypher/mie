@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import WalletBar from "@/components/WalletBar";
+import SupportedWallets from "@/components/SupportedWallets";
 import ChatPanel from "@/components/ChatPanel";
 import CatalogGrid from "@/components/CatalogGrid";
 import OrderCard from "@/components/OrderCard";
@@ -34,6 +35,7 @@ export default function Home() {
           </p>
         </div>
 
+        <SupportedWallets />
         <ChatPanel externalMessage={chatSeed} onOrderCreated={refresh} />
         <CatalogGrid onBuy={buyFromCatalog} />
 
