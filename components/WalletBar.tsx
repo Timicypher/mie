@@ -4,6 +4,7 @@ import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { useWalletBalance } from "@/hooks/useWalletBalance";
 import { shortenAddress } from "@/lib/solana";
+import ThemeToggle from "@/components/ThemeToggle";
 
 /**
  * Top bar: brand, devnet badge, wallet connect button, balances.
@@ -39,6 +40,7 @@ export default function WalletBar() {
               )}
             </div>
           )}
+          <ThemeToggle />
           <WalletMultiButton className="!rounded-full !bg-violet-600 !text-sm hover:!bg-violet-700" />
         </div>
       </div>
