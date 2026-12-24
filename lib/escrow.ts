@@ -1,10 +1,10 @@
 /**
- * Anchor program client for the mie escrow program — nothing else lives here.
+ * Anchor program client for the mie escrow program, nothing else lives here.
  * Builds the initialize / confirm / refund instructions; the user's wallet
  * signs them. No agent logic, no swaps, no UI.
  *
  * Program ID: set ESCROW_PROGRAM_ID after `anchor deploy`. Until then it is
- * the placeholder below (sha256("mie-escrow") as base58 — not a real
+ * the placeholder below (sha256("mie-escrow") as base58, not a real
  * program) and `isEscrowProgramDeployed()` is false, so every builder
  * refuses instead of producing a transaction that could never land.
  */
@@ -17,7 +17,7 @@ import {
 import { BN } from "@coral-xyz/anchor";
 import { USDC_MINT_DEVNET } from "./solana";
 
-/** Placeholder program ID — replace with the real one after deployment. */
+/** Placeholder program ID, replace with the real one after deployment. */
 export const ESCROW_PROGRAM_ID_PLACEHOLDER =
   "9yzUpxqWDZp8QjcHQukfuaqpgAcLyXdf2eqaAkKq5f1s";
 
@@ -62,7 +62,7 @@ export async function deriveEscrowPda(
 }
 
 // ---------------------------------------------------------------------------
-// Inline IDL — must match programs/mie-escrow exactly.
+// Inline IDL, must match programs/mie-escrow exactly.
 // ---------------------------------------------------------------------------
 const MIE_ESCROW_IDL = {
   address: ESCROW_PROGRAM_ID.toBase58(),

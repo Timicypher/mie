@@ -20,7 +20,7 @@ function extractSolAmount(text: string): number | null {
 }
 
 function extractTime(text: string): Date | null {
-  // "at 6pm", "at 18:00", "at 6:30 pm" — today, or tomorrow if past.
+  // "at 6pm", "at 18:00", "at 6:30 pm", today, or tomorrow if past.
   const match = text.match(
     /at\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i
   );

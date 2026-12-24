@@ -28,7 +28,7 @@ export default function ThemeToggle() {
     try {
       localStorage.setItem(STORAGE_KEY, next ? "dark" : "light");
     } catch {
-      // Private mode or blocked storage — the toggle still works for now.
+      // Private mode or blocked storage, the toggle still works for now.
     }
   }
 

@@ -23,7 +23,7 @@ import "@solana/wallet-adapter-react-ui/styles.css";
  * Keep this in layout.tsx so every page can use `useWallet()`.
  *
  * Multi-wallet: Phantom, Solflare, Coinbase Wallet, Trust Wallet,
- * Coin98 and Torus — all from @solana/wallet-adapter-wallets, no
+ * Coin98 and Torus, all from @solana/wallet-adapter-wallets, no
  * extra installs. The SupportedWallets strip on the home screen
  * lists exactly these adapters.
  */

@@ -1,5 +1,5 @@
 /**
- * Agent handler — the thin orchestrator.
+ * Agent handler, the thin orchestrator.
  * Message → intent → guardrail → tool → reply. No business logic here;
  * every step lives in its own file.
  */
@@ -24,7 +24,7 @@ export interface ChatInput {
  * Optional LLM polish: when an OpenAI key is set, the tool reply is
  * rewritten in mie's voice. Without a key the tool reply is returned as-is,
  * so the demo works with no API key at all. NoahAI keys are accepted in env
- * but the Noah endpoint is not wired yet — that is a post-hackathon step.
+ * but the Noah endpoint is not wired yet, that is a post-hackathon step.
  */
 async function maybeRefineWithLlm(
   toolReply: string,
@@ -72,7 +72,7 @@ export async function handleMessage(input: ChatInput): Promise<ToolResult> {
   switch (intent.kind) {
     case "swap": {
       // Price the swap first so the guardrail can check the real USD value.
-      // Without a wallet, the quote itself is the answer — no guardrail needed.
+      // Without a wallet, the quote itself is the answer, no guardrail needed.
       const priced = await swapTool({
         walletAddress: null,
         amountSol: intent.amountSol,

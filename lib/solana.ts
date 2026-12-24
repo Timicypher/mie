@@ -1,6 +1,6 @@
 /**
  * Solana connection + devnet config.
- * Nothing else lives here — no swaps, no escrow, no agent logic.
+ * Nothing else lives here, no swaps, no escrow, no agent logic.
  *
  * mie is a DEVNET-ONLY demo for the Dev3pack hackathon. Never point this at
  * mainnet and never use a wallet that holds real funds.
@@ -21,7 +21,7 @@ export const USDC_MINT_DEVNET = new PublicKey(
   "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU"
 );
 
-/** Circle USDC on mainnet — used only for Jupiter price quotes. */
+/** Circle USDC on mainnet, used only for Jupiter price quotes. */
 export const USDC_MINT_MAINNET = new PublicKey(
   "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
 );

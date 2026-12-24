@@ -1,5 +1,5 @@
 /**
- * Jupiter Aggregator API — swap quotes + swap-transaction building only.
+ * Jupiter Aggregator API, swap quotes + swap-transaction building only.
  * No escrow logic, no agent logic, no UI.
  *
  * Docs: https://dev.jup.ag/docs/api
@@ -13,7 +13,7 @@
  *
  * 28 Nov 2026: Jupiter retired the v6 quote API (quote-api.jup.ag/v6
  * returns an empty reply, which surfaced in the app as "fetch failed").
- * Migrated to the v1 API at api.jup.ag/swap/v1 — verified live, same
+ * Migrated to the v1 API at api.jup.ag/swap/v1, verified live, same
  * response shape, no API key needed for quotes.
  */
 import { PublicKey } from "@solana/web3.js";
@@ -36,7 +36,7 @@ export interface JupiterQuote {
 
 export interface SwapBuildResult {
   supported: boolean;
-  /** Base64 unsigned swap transaction — the user's wallet signs it. */
+  /** Base64 unsigned swap transaction, the user's wallet signs it. */
   swapTransaction?: string;
   reason?: string;
   quote?: JupiterQuote;

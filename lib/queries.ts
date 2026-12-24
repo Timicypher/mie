@@ -4,7 +4,7 @@
  *
  * Fallback: when Supabase env vars are not set, everything runs against
  * in-memory Maps so the demo still works end to end. That fallback is
- * clearly marked and must not be used in production — data is lost on
+ * clearly marked and must not be used in production, data is lost on
  * restart and there is no auth.
  */
 import { createServerSupabase, isSupabaseConfigured } from "./supabase";

@@ -1,5 +1,5 @@
 /**
- * /api/limits — thin route handlers for the daily spending limit.
+ * /api/limits, thin route handlers for the daily spending limit.
  * GET ?wallet=… → current limit. POST → set it.
  */
 import { getSpendingLimit, setSpendingLimit } from "@/lib/queries";

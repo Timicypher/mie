@@ -13,7 +13,7 @@ import { useWallet } from "@solana/wallet-adapter-react";
 
 /**
  * The kit calls it "Trust"; people know it as Trust Wallet.
- * Identity and connecting still use adapter.name — this is display only.
+ * Identity and connecting still use adapter.name, this is display only.
  */
 const DISPLAY_NAMES: Record<string, string> = {
   Trust: "Trust Wallet",
@@ -52,7 +52,7 @@ export default function SupportedWallets() {
         <span className="text-[11px] text-zinc-400">
           {connected
             ? `Connected: ${wallet?.adapter.name}`
-            : "Devnet only — pick one"}
+            : "Devnet only, pick one"}
         </span>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -88,7 +88,7 @@ export default function SupportedWallets() {
       </div>
       {failed && (
         <p className="mt-1 text-[11px] text-amber-600 dark:text-amber-400">
-          Could not connect {failed} — is the wallet unlocked and set to
+          Could not connect {failed}. Is the wallet unlocked and set to
           devnet?
         </p>
       )}

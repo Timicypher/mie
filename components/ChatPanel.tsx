@@ -16,8 +16,8 @@ const LEGACY_NAME_KEY = "gumi-user-name";
 
 function greetingFor(name: string | null): ChatMessage {
   const hello = name
-    ? `Hi ${name}, I'm mie — your agent wallet on Solana.`
-    : `Hi, I'm mie — your agent wallet on Solana.`;
+    ? `Hi ${name}, I'm mie, your agent wallet on Solana.`
+    : `Hi, I'm mie, your agent wallet on Solana.`;
   return {
     role: "agent",
     text:
@@ -27,7 +27,7 @@ function greetingFor(name: string | null): ChatMessage {
 }
 
 /**
- * The chat panel — mie's home screen. Sends messages to /api/chat and
+ * The chat panel, mie's home screen. Sends messages to /api/chat and
  * renders the agent's replies. Voice-out uses /api/voice.
  * `externalMessage` lets the catalog send a message ("Buy me 80 CP").
  */
@@ -69,7 +69,7 @@ export default function ChatPanel({
         error?: string;
       };
       const reply =
-        data.reply ?? data.error ?? "Something went wrong — try again.";
+        data.reply ?? data.error ?? "Something went wrong. Try again.";
       setMessages((m) => [...m, { role: "agent", text: reply }]);
       if (data.reply) onOrderCreated?.();
     } catch {
@@ -82,7 +82,7 @@ export default function ChatPanel({
     }
   }
 
-  // Greet by name when the landing page knows it — only while the
+  // Greet by name when the landing page knows it, only while the
   // greeting is still the only message.
   useEffect(() => {
     try {
@@ -94,7 +94,7 @@ export default function ChatPanel({
         m.length === 1 && m[0].role === "agent" ? [greetingFor(name)] : m
       );
     } catch {
-      // No storage — the plain greeting stays.
+      // No storage, the plain greeting stays.
     }
   }, []);
 
@@ -125,7 +125,7 @@ export default function ChatPanel({
         await audio.play();
         return;
       }
-      // ElevenLabs is not configured on the server (or it failed) — fall
+      // ElevenLabs is not configured on the server (or it failed), fall
       // back to the browser's built-in voice so Listen still works.
       speakWithBrowserVoice(text);
     } catch {
@@ -152,7 +152,7 @@ export default function ChatPanel({
         <h2 className="text-sm font-semibold">Chat with mie</h2>
         <p className="text-xs text-zinc-500 dark:text-zinc-400">
           {publicKey
-            ? "Wallet connected — I can spend inside your limit."
+            ? "Wallet connected, I can spend inside your limit."
             : "Connect your wallet so I can buy and swap for you."}
         </p>
       </div>

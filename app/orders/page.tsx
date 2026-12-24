@@ -19,7 +19,7 @@ export default function OrdersPage() {
         <p className="text-xs text-zinc-500 dark:text-zinc-400">Loading…</p>
       ) : orders.length === 0 ? (
         <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          No orders yet — ask mie to buy you something.
+          No orders yet. Ask mie to buy you something.
         </p>
       ) : (
         <div className="flex flex-col gap-2">

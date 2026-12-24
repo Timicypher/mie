@@ -7,7 +7,7 @@ export default function SchedulePage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Schedule</h1>
         <p className="text-sm text-zinc-500 dark:text-zinc-400">
-          Set an action for later — mie runs it at that time, inside your
+          Set an action for later, mie runs it at that time, inside your
           spending limit.
         </p>
       </div>

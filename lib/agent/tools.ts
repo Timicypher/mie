@@ -1,5 +1,5 @@
 /**
- * Agent tools — one function per thing mie can do.
+ * Agent tools, one function per thing mie can do.
  * Tools do the work; intents.ts decides which tool runs; guardrails.ts
  * decides whether money tools are allowed to run.
  */
@@ -37,7 +37,7 @@ export const DEMO_SELLER_ADDRESS =
 const ESCROW_EXPIRY_SECONDS = 30 * 60;
 
 // ---------------------------------------------------------------------------
-// swap — "convert 0.5 SOL to USDC"
+// swap, "convert 0.5 SOL to USDC"
 // ---------------------------------------------------------------------------
 export async function swapTool(input: {
   walletAddress: string | null;
@@ -85,7 +85,7 @@ export async function swapTool(input: {
 }
 
 // ---------------------------------------------------------------------------
-// buy_topup — "buy me 80 CP"
+// buy_topup, "buy me 80 CP"
 // ---------------------------------------------------------------------------
 export async function buyTopupTool(input: {
   walletAddress: string | null;
@@ -96,7 +96,7 @@ export async function buyTopupTool(input: {
     return {
       ok: false,
       reply:
-        `Connect your wallet first — the escrow needs your address to lock the payment.`,
+        `Connect your wallet first. The escrow needs your address to lock the payment.`,
     };
   }
   const totalUsd = input.item.priceUsd * input.quantity;
@@ -122,7 +122,7 @@ export async function buyTopupTool(input: {
   await updateOrderStatus(order.id, "created", escrowPda.toBase58());
 
   // If the program is deployed, build the real funding instruction for the
-  // wallet to sign. Otherwise say so plainly — no fake transaction.
+  // wallet to sign. Otherwise say so plainly, no fake transaction.
   let funding: { supported: boolean; reason?: string; instruction?: string } = {
     supported: false,
     reason:
@@ -161,7 +161,7 @@ export async function buyTopupTool(input: {
       `Order ${order.id.slice(0, 8)}: ${input.quantity} × ${input.item.name} ` +
       `(${input.item.game}) for $${totalUsd.toFixed(2)}. ` +
       `The payment locks in a Solana escrow at ${escrowPda.toBase58().slice(0, 8)}… ` +
-      `and releases to the seller only when you confirm delivery — ` +
+      `and releases to the seller only when you confirm delivery, ` +
       `or refunds you automatically after 30 minutes. ${funding.reason ?? "Sign the funding transaction in your wallet to lock it in."}`,
     data: {
       orderId: order.id,
@@ -173,7 +173,7 @@ export async function buyTopupTool(input: {
 }
 
 // ---------------------------------------------------------------------------
-// schedule — "mint this NFT at 6pm"
+// schedule, "mint this NFT at 6pm"
 // ---------------------------------------------------------------------------
 export async function scheduleTool(input: {
   walletAddress: string | null;
@@ -201,13 +201,13 @@ export async function scheduleTool(input: {
     reply:
       `Scheduled: "${input.action}" for ${when}. ` +
       `I'll run it then, inside your spending limit. ` +
-      `(Demo note: a keeper executes scheduled jobs — see lib/x402.ts and the README.)`,
+      `(Demo note: a keeper executes scheduled jobs, see lib/x402.ts and the README.)`,
     data: { jobId: job.id, runAt: job.runAt },
   };
 }
 
 // ---------------------------------------------------------------------------
-// check_balance — "what's my balance?"
+// check_balance, "what's my balance?"
 // ---------------------------------------------------------------------------
 export async function checkBalanceTool(input: {
   walletAddress: string | null;

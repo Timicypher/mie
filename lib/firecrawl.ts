@@ -1,10 +1,10 @@
 /**
- * Firecrawl — live price fetching only.
+ * Firecrawl, live price fetching only.
  * Scrapes the real Nigerian top-up stores so the catalog shows live prices
  * instead of the seed data in lib/catalog.ts.
  *
  * Requires FIRECRAWL_API_KEY. Without it the caller just keeps the seed
- * catalog — the app never breaks over a missing key.
+ * catalog, the app never breaks over a missing key.
  * Docs: https://docs.firecrawl.dev
  */
 import { CATALOG, type CatalogItem } from "./catalog";
@@ -53,7 +53,7 @@ async function scrapeNairaPrice(url: string): Promise<number | null> {
 
 /**
  * Refresh catalog prices from live store pages. Items whose scrape fails
- * keep their seed price — a failed scrape never empties the catalog.
+ * keep their seed price, a failed scrape never empties the catalog.
  * Returns the catalog with a `live` flag per item.
  */
 export async function fetchLivePrices(): Promise<

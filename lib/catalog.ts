@@ -1,5 +1,5 @@
 /**
- * Catalog data only — no fetching, no pricing logic, no UI.
+ * Catalog data only, no fetching, no pricing logic, no UI.
  *
  * These are SEED prices from real Nigerian top-up stores (checked 28 Nov
  * 2026: Codashop Nigeria, KolaGold, XP Arena). They are the starting catalog
@@ -20,7 +20,7 @@ export const CATALOG: CatalogItem[] = [
     id: "codm-80cp",
     game: "Call of Duty: Mobile",
     name: "80 CP",
-    detail: "COD Points — battle pass, skins, weapons",
+    detail: "COD Points, battle pass, skins, weapons",
     priceUsd: 1.6,
     priceNgn: 1600,
   },
@@ -28,7 +28,7 @@ export const CATALOG: CatalogItem[] = [
     id: "codm-420cp",
     game: "Call of Duty: Mobile",
     name: "420 CP",
-    detail: "COD Points — battle pass + crate pulls",
+    detail: "COD Points, battle pass + crate pulls",
     priceUsd: 7.5,
     priceNgn: 7425,
   },
@@ -36,7 +36,7 @@ export const CATALOG: CatalogItem[] = [
     id: "codm-2400cp",
     game: "Call of Duty: Mobile",
     name: "2,400 CP",
-    detail: "COD Points — big bundle",
+    detail: "COD Points, big bundle",
     priceUsd: 37.0,
     priceNgn: 37125,
   },
@@ -44,7 +44,7 @@ export const CATALOG: CatalogItem[] = [
     id: "ff-100diamonds",
     game: "Free Fire",
     name: "100 Diamonds",
-    detail: "Free Fire diamonds — crates, characters",
+    detail: "Free Fire diamonds, crates, characters",
     priceUsd: 1.0,
     priceNgn: 1471,
   },
@@ -52,7 +52,7 @@ export const CATALOG: CatalogItem[] = [
     id: "ff-310diamonds",
     game: "Free Fire",
     name: "310 Diamonds",
-    detail: "Free Fire diamonds — bundle",
+    detail: "Free Fire diamonds, bundle",
     priceUsd: 3.0,
     priceNgn: 4400,
   },
@@ -60,7 +60,7 @@ export const CATALOG: CatalogItem[] = [
     id: "steam-10",
     game: "Steam",
     name: "$10 Steam Gift Card",
-    detail: "Steam wallet code — games, DLC, items",
+    detail: "Steam wallet code, games, DLC, items",
     priceUsd: 10.0,
     priceNgn: 15000,
   },
@@ -68,7 +68,7 @@ export const CATALOG: CatalogItem[] = [
     id: "steam-25",
     game: "Steam",
     name: "$25 Steam Gift Card",
-    detail: "Steam wallet code — games, DLC, items",
+    detail: "Steam wallet code, games, DLC, items",
     priceUsd: 25.0,
     priceNgn: 37500,
   },

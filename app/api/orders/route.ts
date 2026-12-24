@@ -1,5 +1,5 @@
 /**
- * /api/orders — thin route handlers.
+ * /api/orders, thin route handlers.
  * GET ?wallet=… → list orders. POST → create an order via the buy tool.
  */
 import { listOrders } from "@/lib/queries";

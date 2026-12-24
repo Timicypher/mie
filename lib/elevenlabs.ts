@@ -1,10 +1,10 @@
 /**
- * ElevenLabs voice — text-to-speech and speech-to-text only.
+ * ElevenLabs voice, text-to-speech and speech-to-text only.
  * No agent logic, no UI. The chat route calls `speak()` to voice replies.
  *
  * Docs: https://elevenlabs.io/docs
  * Requires ELEVENLABS_API_KEY. Without it every function throws a clear
- * error instead of silently failing — the UI then hides the voice button.
+ * error instead of silently failing, the UI then hides the voice button.
  */
 const ELEVENLABS_API = "https://api.elevenlabs.io/v1";
 

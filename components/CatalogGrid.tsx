@@ -4,7 +4,7 @@ import { CATALOG, type CatalogItem } from "@/lib/catalog";
 
 /**
  * The shop shelf: game top-ups and gift cards from the seed catalog.
- * "Buy" just asks mie in chat — the agent runs the escrow flow.
+ * "Buy" just asks mie in chat, the agent runs the escrow flow.
  */
 export default function CatalogGrid({
   onBuy,

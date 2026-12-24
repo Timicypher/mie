@@ -15,7 +15,7 @@ const STATUS_STYLE: Record<Order["status"], string> = {
   cancelled: "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300",
 };
 
-/** One order row. Read-only display — actions happen in chat. */
+/** One order row. Read-only display, actions happen in chat. */
 export default function OrderCard({ order }: { order: Order }) {
   return (
     <article className="rounded-2xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900">

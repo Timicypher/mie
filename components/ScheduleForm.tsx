@@ -34,12 +34,12 @@ export default function ScheduleForm({
         }),
       });
       if (res.ok) {
-        setStatus("Scheduled — mie will run it at that time.");
+        setStatus("Scheduled. mie will run it at that time.");
         setAction("");
         setRunAt("");
         onScheduled?.();
       } else {
-        setStatus("Could not schedule it — try again.");
+        setStatus("Could not schedule it. Try again.");
       }
     } finally {
       setSaving(false);

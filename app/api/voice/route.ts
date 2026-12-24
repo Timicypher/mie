@@ -1,5 +1,5 @@
 /**
- * POST /api/voice — thin route handler for ElevenLabs text-to-speech.
+ * POST /api/voice, thin route handler for ElevenLabs text-to-speech.
  * Returns MP3 audio for the agent's reply.
  */
 import { speak } from "@/lib/elevenlabs";

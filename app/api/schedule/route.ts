@@ -1,5 +1,5 @@
 /**
- * /api/schedule — thin route handlers.
+ * /api/schedule, thin route handlers.
  * GET ?wallet=… → list scheduled jobs. POST → create one.
  */
 import { listScheduledJobs, createScheduledJob } from "@/lib/queries";

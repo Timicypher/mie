@@ -1,5 +1,5 @@
 /**
- * POST /api/chat — thin route handler.
+ * POST /api/chat, thin route handler.
  * Parses the body, hands it to the agent, returns the reply.
  * All logic lives in lib/agent/.
  */

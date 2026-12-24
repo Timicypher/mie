@@ -1,5 +1,5 @@
 /**
- * Supabase client setup only — no queries live here.
+ * Supabase client setup only, no queries live here.
  * Queries live in lib/queries.ts.
  *
  * All credentials come from env vars. No secret is ever hard-coded.

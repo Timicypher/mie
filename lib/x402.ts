@@ -1,11 +1,11 @@
 /**
- * x402 micropayments on Solana — payment-requirement building and
+ * x402 micropayments on Solana, payment-requirement building and
  * verification only.
  *
  * x402 (https://www.x402.org) is the HTTP 402 "payment required" protocol:
  * a server answers with what a resource costs, the client pays, then retries
  * with a payment signature header. mie uses it for the paid data calls the
- * agent makes (live price lookups, supplier calls) — tiny USDC amounts that
+ * agent makes (live price lookups, supplier calls), tiny USDC amounts that
  * only make sense because Solana fees are fractions of a cent.
  *
  * This file builds the requirement payload and verifies a payment landed
@@ -74,7 +74,7 @@ export async function verifyPaymentSignature(
   }
 }
 
-/** Placeholder payee for demo price lookups — replace with the real payee. */
+/** Placeholder payee for demo price lookups, replace with the real payee. */
 export function demoPayee(): PublicKey {
   return new PublicKey("7Ap6YmfH4ARzPF6LnrWEtM28buBWLPmF8KRtyjSyK3eP");
 }

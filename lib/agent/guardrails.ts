@@ -1,5 +1,5 @@
 /**
- * Spending-limit guardrails — the safety layer of the agent.
+ * Spending-limit guardrails, the safety layer of the agent.
  * Every money action passes through here before any tool runs.
  * No swaps, no escrow calls, no purchases live in this file.
  */
