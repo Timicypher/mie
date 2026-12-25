@@ -50,13 +50,30 @@ export async function getAssociatedTokenAddress(
   return address;
 }
 
+/**
+ * Order IDs from Supabase are UUIDs (36 chars with hyphens), but a PDA seed
+ * can be at most 32 bytes. Stripping the hyphens leaves exactly 32 hex
+ * chars, which fits. The same value must be used everywhere: the PDA
+ * derivation and the order_id passed to the program, so both sides agree.
+ * Short IDs without hyphens pass through unchanged.
+ */
+export function toEscrowOrderId(orderId: string): string {
+  const seed = orderId.replace(/-/g, "");
+  if (seed.length > 32) {
+    throw new Error(
+      `Order ID is too long for an escrow seed after removing hyphens (${seed.length} chars, max 32).`
+    );
+  }
+  return seed;
+}
+
 /** PDA for an escrow: ["escrow", buyer, orderId]. */
 export async function deriveEscrowPda(
   buyer: PublicKey,
   orderId: string
 ): Promise<[PublicKey, number]> {
   return PublicKey.findProgramAddress(
-    [Buffer.from("escrow"), buyer.toBuffer(), Buffer.from(orderId)],
+    [Buffer.from("escrow"), buyer.toBuffer(), Buffer.from(toEscrowOrderId(orderId))],
     ESCROW_PROGRAM_ID
   );
 }
@@ -199,7 +216,7 @@ export async function buildInitializeEscrowInstruction(
     .initializeEscrow(
       new BN(Math.round(params.amountUsdc * 1_000_000)),
       new BN(params.expiry),
-      params.orderId
+      toEscrowOrderId(params.orderId)
     )
     .accounts({
       escrow: escrowPda,
