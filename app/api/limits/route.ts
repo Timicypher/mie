@@ -4,12 +4,15 @@
  */
 import { getSpendingLimit, setSpendingLimit } from "@/lib/queries";
 import { DEFAULT_DAILY_LIMIT_USD } from "@/lib/agent/guardrails";
+import { requireWalletSession } from "@/lib/auth";
 
 export async function GET(request: Request) {
   const wallet = new URL(request.url).searchParams.get("wallet");
   if (!wallet) {
     return Response.json({ error: "Missing ?wallet= address." }, { status: 400 });
   }
+  const authError = requireWalletSession(request, wallet);
+  if (authError) return authError;
   const saved = await getSpendingLimit(wallet);
   return Response.json({
     dailyLimitUsd: saved?.dailyLimitUsd ?? DEFAULT_DAILY_LIMIT_USD,
@@ -32,6 +35,8 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
+    const authError = requireWalletSession(request, walletAddress);
+    if (authError) return authError;
     const limit = await setSpendingLimit(walletAddress, dailyLimitUsd);
     return Response.json({ dailyLimitUsd: limit.dailyLimitUsd });
   } catch (error) {

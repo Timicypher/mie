@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { shortenAddress } from "@/lib/solana";
+import { useSessionWallet, useSignIn } from "@/hooks/useSession";
 
 /**
  * The top-right wallet button. It always opens the wallet list when
@@ -20,6 +21,8 @@ export default function ConnectButton() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const sessionWallet = useSessionWallet();
+  const { signIn, signOut, signing, error } = useSignIn();
 
   useEffect(() => {
     function onOutside(event: MouseEvent | TouchEvent) {
@@ -59,6 +62,36 @@ export default function ConnectButton() {
       </button>
       {menuOpen && (
         <ul className="absolute right-0 top-full z-50 mt-2 w-48 overflow-hidden rounded-xl border border-zinc-200 bg-white py-1 text-sm shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
+          {sessionWallet ? (
+            <li>
+              <button
+                type="button"
+                onClick={() => {
+                  signOut();
+                  setMenuOpen(false);
+                }}
+                className="block w-full px-4 py-2 text-left hover:bg-zinc-50 dark:hover:bg-zinc-800"
+              >
+                Sign out
+              </button>
+            </li>
+          ) : (
+            <li>
+              <button
+                type="button"
+                disabled={signing}
+                onClick={() => void signIn()}
+                className="block w-full px-4 py-2 text-left hover:bg-zinc-50 disabled:opacity-50 dark:hover:bg-zinc-800"
+              >
+                {signing ? "Signing…" : "Sign in"}
+              </button>
+            </li>
+          )}
+          {error && (
+            <li className="px-4 py-2 text-xs text-red-600 dark:text-red-400">
+              {error}
+            </li>
+          )}
           <li>
             <button
               type="button"
@@ -89,6 +122,7 @@ export default function ConnectButton() {
               type="button"
               onClick={() => {
                 setMenuOpen(false);
+                signOut();
                 void disconnect();
               }}
               className="block w-full px-4 py-2 text-left hover:bg-zinc-50 dark:hover:bg-zinc-800"

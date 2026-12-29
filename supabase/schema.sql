@@ -68,9 +68,10 @@ create index if not exists jobs_wallet_idx on public.scheduled_jobs (wallet_addr
 
 -- ---------------------------------------------------------------------------
 -- Row-level security.
--- DEMO POLICIES: these allow any anon client to read/write its own rows.
--- They are fine for a hackathon demo and MUST be tightened (auth + wallet
--- ownership checks) before any production use.
+-- LOCKED DOWN (step 2, wallet sign-in): the anon key can read and write
+-- nothing directly. Only the server talks to these tables, using the
+-- service-role key, which bypasses RLS. The server only acts for the
+-- wallet that signed in, checked in lib/auth.ts on every API route.
 -- ---------------------------------------------------------------------------
 alter table public.users enable row level security;
 alter table public.spending_limits enable row level security;
@@ -78,8 +79,14 @@ alter table public.orders enable row level security;
 alter table public.escrows enable row level security;
 alter table public.scheduled_jobs enable row level security;
 
-create policy "demo: all access" on public.users for all using (true) with check (true);
-create policy "demo: all access" on public.spending_limits for all using (true) with check (true);
-create policy "demo: all access" on public.orders for all using (true) with check (true);
-create policy "demo: all access" on public.escrows for all using (true) with check (true);
-create policy "demo: all access" on public.scheduled_jobs for all using (true) with check (true);
+drop policy if exists "demo: all access" on public.users;
+drop policy if exists "demo: all access" on public.spending_limits;
+drop policy if exists "demo: all access" on public.orders;
+drop policy if exists "demo: all access" on public.escrows;
+drop policy if exists "demo: all access" on public.scheduled_jobs;
+
+create policy "server only" on public.users for all using (false) with check (false);
+create policy "server only" on public.spending_limits for all using (false) with check (false);
+create policy "server only" on public.orders for all using (false) with check (false);
+create policy "server only" on public.escrows for all using (false) with check (false);
+create policy "server only" on public.scheduled_jobs for all using (false) with check (false);

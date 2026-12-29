@@ -3,12 +3,15 @@
  * GET ?wallet=… → list scheduled jobs. POST → create one.
  */
 import { listScheduledJobs, createScheduledJob } from "@/lib/queries";
+import { requireWalletSession } from "@/lib/auth";
 
 export async function GET(request: Request) {
   const wallet = new URL(request.url).searchParams.get("wallet");
   if (!wallet) {
     return Response.json({ error: "Missing ?wallet= address." }, { status: 400 });
   }
+  const authError = requireWalletSession(request, wallet);
+  if (authError) return authError;
   try {
     const jobs = await listScheduledJobs(wallet);
     return Response.json({ jobs });
@@ -37,6 +40,8 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
+    const authError = requireWalletSession(request, walletAddress);
+    if (authError) return authError;
     const job = await createScheduledJob({
       walletAddress,
       action,

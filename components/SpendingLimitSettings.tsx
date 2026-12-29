@@ -1,38 +1,41 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useWallet } from "@solana/wallet-adapter-react";
 import { DEFAULT_DAILY_LIMIT_USD } from "@/lib/agent/guardrails";
+import { authHeaders } from "@/lib/client-auth";
+import { useSessionWallet } from "@/hooks/useSession";
 
 /**
  * Daily spending limit setting. mie refuses any action that would pass it.
  * Saved per wallet via /api/limits.
  */
 export default function SpendingLimitSettings() {
-  const { publicKey } = useWallet();
+  const sessionWallet = useSessionWallet();
   const [limit, setLimit] = useState<number>(DEFAULT_DAILY_LIMIT_USD);
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (!publicKey) return;
-    fetch(`/api/limits?wallet=${publicKey.toBase58()}`)
+    if (!sessionWallet) return;
+    fetch(`/api/limits?wallet=${sessionWallet}`, {
+      headers: authHeaders(),
+    })
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { dailyLimitUsd?: number } | null) => {
         if (data?.dailyLimitUsd) setLimit(data.dailyLimitUsd);
       })
       .catch(() => undefined);
-  }, [publicKey]);
+  }, [sessionWallet]);
 
   async function save() {
-    if (!publicKey) return;
+    if (!sessionWallet) return;
     setSaving(true);
     try {
       const res = await fetch("/api/limits", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify({
-          walletAddress: publicKey.toBase58(),
+          walletAddress: sessionWallet,
           dailyLimitUsd: limit,
         }),
       });
@@ -60,22 +63,22 @@ export default function SpendingLimitSettings() {
           step={1}
           value={limit}
           onChange={(e) => setLimit(Number(e.target.value) || 0)}
-          disabled={!publicKey}
+          disabled={!sessionWallet}
           className="w-24 rounded-lg border border-zinc-300 bg-transparent px-3 py-1.5 text-sm outline-none focus:border-violet-500 disabled:opacity-50 dark:border-zinc-700"
         />
         <span className="text-xs text-zinc-500">per day</span>
         <button
           type="button"
           onClick={() => void save()}
-          disabled={!publicKey || saving}
+          disabled={!sessionWallet || saving}
           className="rounded-full bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700 disabled:opacity-50"
         >
           {saving ? "Saving…" : saved ? "Saved ✓" : "Save"}
         </button>
       </div>
-      {!publicKey && (
+      {!sessionWallet && (
         <p className="mt-2 text-xs text-zinc-400">
-          Connect your wallet to set your limit.
+          Sign in with your wallet to set your limit.
         </p>
       )}
     </section>

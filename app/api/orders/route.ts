@@ -6,12 +6,15 @@ import { listOrders } from "@/lib/queries";
 import { buyTopupTool } from "@/lib/agent/tools";
 import { findCatalogItem } from "@/lib/catalog";
 import { checkSpendingLimit } from "@/lib/agent/guardrails";
+import { requireWalletSession } from "@/lib/auth";
 
 export async function GET(request: Request) {
   const wallet = new URL(request.url).searchParams.get("wallet");
   if (!wallet) {
     return Response.json({ error: "Missing ?wallet= address." }, { status: 400 });
   }
+  const authError = requireWalletSession(request, wallet);
+  if (authError) return authError;
   try {
     const orders = await listOrders(wallet);
     return Response.json({ orders });
@@ -42,6 +45,12 @@ export async function POST(request: Request) {
         : 1;
     if (!item) {
       return Response.json({ error: "Unknown catalog item." }, { status: 400 });
+    }
+    // A wallet may only buy through a signed-in session. Without a
+    // wallet at all, the tool below refuses with "Connect your wallet first."
+    if (walletAddress) {
+      const authError = requireWalletSession(request, walletAddress);
+      if (authError) return authError;
     }
     const guard = await checkSpendingLimit(
       walletAddress,

@@ -61,6 +61,22 @@ function toJob(row: Record<string, unknown>): ScheduledJob {
 }
 
 // ---------------------------------------------------------------------------
+// Users
+// ---------------------------------------------------------------------------
+/** Record a wallet as a user on sign-in. No-op when Supabase is not set. */
+export async function upsertUser(walletAddress: string): Promise<void> {
+  const db = createServerSupabase();
+  if (!db) return;
+  const { error } = await db
+    .from("users")
+    .upsert(
+      { wallet_address: walletAddress },
+      { onConflict: "wallet_address" }
+    );
+  if (error) throw new Error(`upsertUser failed: ${error.message}`);
+}
+
+// ---------------------------------------------------------------------------
 // Orders
 // ---------------------------------------------------------------------------
 export async function createOrder(input: {

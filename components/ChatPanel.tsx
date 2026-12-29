@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
 import MessageBubble, { type ChatMessage } from "./MessageBubble";
+import { authHeaders } from "@/lib/client-auth";
+import { useSessionWallet } from "@/hooks/useSession";
 
 const QUICK_ACTIONS = [
   "Buy me 80 CP",
@@ -39,6 +41,7 @@ export default function ChatPanel({
   externalMessage?: { text: string; nonce: number } | null;
 }) {
   const { publicKey } = useWallet();
+  const sessionWallet = useSessionWallet();
   const [messages, setMessages] = useState<ChatMessage[]>([
     greetingFor(null),
   ]);
@@ -58,10 +61,12 @@ export default function ChatPanel({
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify({
           message: trimmed,
-          walletAddress: publicKey?.toBase58() ?? null,
+          // Only a signed-in wallet acts. Without a session the chat
+          // runs anonymously, so it cannot buy or spend for anyone.
+          walletAddress: sessionWallet ?? null,
         }),
       });
       const data = (await res.json()) as {
@@ -151,9 +156,11 @@ export default function ChatPanel({
       <div className="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
         <h2 className="text-sm font-semibold">Chat with mie</h2>
         <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          {publicKey
-            ? "Wallet connected, I can spend inside your limit."
-            : "Connect your wallet so I can buy and swap for you."}
+          {sessionWallet
+            ? "Wallet connected and signed in, I can spend inside your limit."
+            : publicKey
+              ? "Wallet connected. Sign in from the wallet menu so I can buy and swap for you."
+              : "Connect your wallet so I can buy and swap for you."}
         </p>
       </div>
 
