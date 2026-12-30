@@ -31,7 +31,8 @@ export function createBrowserSupabase(): SupabaseClient | null {
  * SUPABASE_SERVICE_ROLE_KEY must be the legacy JWT service_role key from
  * Supabase Settings, API, not the newer sb_secret_ key. The server uses
  * it for upserts, and Supabase rejects any other value with
- * "Invalid API key", which breaks sign-in at upsertUser.
+ * "Invalid API key", which breaks sign-in at upsertUser. The first paste
+ * on 30 Dec 2026 saved a wrong value and was deleted and re-saved.
  */
 export function createServerSupabase(): SupabaseClient | null {
   if (!isSupabaseConfigured()) return null;
