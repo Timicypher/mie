@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
+import { WalletReadyState } from "@solana/wallet-adapter-base";
 import { shortenAddress } from "@/lib/solana";
 import { useSessionWallet, useSignIn } from "@/hooks/useSession";
 import { useWalletError } from "./WalletProvider";
@@ -17,7 +18,8 @@ import { useWalletError } from "./WalletProvider";
  * Timi straight to Phantom with no way to pick another wallet.
  */
 export default function ConnectButton() {
-  const { publicKey, disconnect, select } = useWallet();
+  const { publicKey, disconnect, select, wallet, connected, connecting } =
+    useWallet();
   const { setVisible } = useWalletModal();
   const [menuOpen, setMenuOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -25,6 +27,21 @@ export default function ConnectButton() {
   const sessionWallet = useSessionWallet();
   const { signIn, signOut, signing, error } = useSignIn();
   const { error: walletError, setError: setWalletError } = useWalletError();
+
+  // The library never attempts a connection for a wallet it cannot
+  // see: its auto-connect step skips anything that is not Installed
+  // or Loadable, and no error is produced. So a missing wallet fails
+  // with no error for onError to catch. Derive the message from the
+  // selected wallet's state instead, so it always says what is wrong.
+  const notDetected =
+    wallet !== null &&
+    !connected &&
+    !connecting &&
+    wallet.readyState === WalletReadyState.NotDetected;
+  const shownError =
+    notDetected && wallet
+      ? `${wallet.adapter.name} isn't detected on this page. Make sure the ${wallet.adapter.name} extension is installed and allowed on this site, then refresh and try again.`
+      : walletError;
 
   useEffect(() => {
     if (publicKey) setWalletError(null);
@@ -62,9 +79,9 @@ export default function ConnectButton() {
         >
           Connect Wallet
         </button>
-        {walletError && (
+        {shownError && (
           <p className="absolute right-0 top-full z-50 mt-2 w-64 text-right text-xs font-medium text-red-600 dark:text-red-400">
-            {walletError}
+            {shownError}
           </p>
         )}
       </div>
