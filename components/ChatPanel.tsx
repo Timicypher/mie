@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
 import MessageBubble, { type ChatMessage } from "./MessageBubble";
-import { authHeaders } from "@/lib/client-auth";
-import { useSessionWallet } from "@/hooks/useSession";
+import { authHeaders, getSession } from "@/lib/client-auth";
+import { useSessionWallet, useSignIn } from "@/hooks/useSession";
 
 const QUICK_ACTIONS = [
   "Buy me 80 CP",
@@ -15,6 +15,29 @@ const QUICK_ACTIONS = [
 
 const NAME_KEY = "mie-user-name";
 const LEGACY_NAME_KEY = "gumi-user-name";
+
+// Words that mark a message as a wallet action (balance, buy, swap and
+// the like). Only those trigger a sign-in first, casual chat does not.
+const WALLET_ACTION_WORDS = [
+  "balance",
+  "buy",
+  "swap",
+  "convert",
+  "send",
+  "pay",
+  "schedule",
+  "limit",
+  "mint",
+  "top-up",
+  "top up",
+  "usdc",
+  "diamond",
+];
+
+function looksLikeWalletAction(text: string): boolean {
+  const lower = text.toLowerCase();
+  return WALLET_ACTION_WORDS.some((word) => lower.includes(word));
+}
 
 function greetingFor(name: string | null): ChatMessage {
   const hello = name
@@ -42,6 +65,7 @@ export default function ChatPanel({
 }) {
   const { publicKey } = useWallet();
   const sessionWallet = useSessionWallet();
+  const { signIn } = useSignIn();
   const [messages, setMessages] = useState<ChatMessage[]>([
     greetingFor(null),
   ]);
@@ -55,6 +79,29 @@ export default function ChatPanel({
   async function send(text: string) {
     const trimmed = text.trim();
     if (!trimmed || sending) return;
+    // The wallet is connected but not signed in, and this looks like a
+    // wallet action. Sign in first, so the chat knows whose wallet it
+    // is. Without a session the server sees no wallet at all and just
+    // asks to connect one, even though one is already connected.
+    let walletAddress = sessionWallet;
+    if (publicKey && !sessionWallet && looksLikeWalletAction(trimmed)) {
+      await signIn();
+      const session = getSession();
+      if (session?.wallet === publicKey.toBase58()) {
+        walletAddress = session.wallet;
+      } else {
+        setInput("");
+        setMessages((m) => [...m, { role: "user", text: trimmed }]);
+        setMessages((m) => [
+          ...m,
+          {
+            role: "agent",
+            text: "I need you to sign in with your wallet first, so I know it's really you. Tap Sign in in the wallet menu and try again.",
+          },
+        ]);
+        return;
+      }
+    }
     setInput("");
     setMessages((m) => [...m, { role: "user", text: trimmed }]);
     setSending(true);
@@ -66,7 +113,7 @@ export default function ChatPanel({
           message: trimmed,
           // Only a signed-in wallet acts. Without a session the chat
           // runs anonymously, so it cannot buy or spend for anyone.
-          walletAddress: sessionWallet ?? null,
+          walletAddress: walletAddress ?? null,
         }),
       });
       const data = (await res.json()) as {
