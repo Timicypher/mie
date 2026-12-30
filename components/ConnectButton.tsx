@@ -5,6 +5,7 @@ import { useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { shortenAddress } from "@/lib/solana";
 import { useSessionWallet, useSignIn } from "@/hooks/useSession";
+import { useWalletError } from "./WalletProvider";
 
 /**
  * The top-right wallet button. It always opens the wallet list when
@@ -16,13 +17,18 @@ import { useSessionWallet, useSignIn } from "@/hooks/useSession";
  * Timi straight to Phantom with no way to pick another wallet.
  */
 export default function ConnectButton() {
-  const { publicKey, disconnect } = useWallet();
+  const { publicKey, disconnect, select } = useWallet();
   const { setVisible } = useWalletModal();
   const [menuOpen, setMenuOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const sessionWallet = useSessionWallet();
   const { signIn, signOut, signing, error } = useSignIn();
+  const { error: walletError, setError: setWalletError } = useWalletError();
+
+  useEffect(() => {
+    if (publicKey) setWalletError(null);
+  }, [publicKey, setWalletError]);
 
   useEffect(() => {
     function onOutside(event: MouseEvent | TouchEvent) {
@@ -40,13 +46,28 @@ export default function ConnectButton() {
 
   if (!publicKey) {
     return (
-      <button
-        type="button"
-        onClick={() => setVisible(true)}
-        className="rounded-full bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700"
-      >
-        Connect Wallet
-      </button>
+      <div className="relative">
+        <button
+          type="button"
+          onClick={() => {
+            // Forget any wallet remembered from an earlier session, so
+            // picking one in the list always starts a fresh connection.
+            // Without this, tapping an already-remembered wallet does
+            // nothing: the list closes and no connection is attempted.
+            setWalletError(null);
+            select(null);
+            setVisible(true);
+          }}
+          className="rounded-full bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700"
+        >
+          Connect Wallet
+        </button>
+        {walletError && (
+          <p className="absolute right-0 top-full z-50 mt-2 w-64 text-right text-xs font-medium text-red-600 dark:text-red-400">
+            {walletError}
+          </p>
+        )}
+      </div>
     );
   }
 

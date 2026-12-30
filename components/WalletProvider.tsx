@@ -1,6 +1,12 @@
 "use client";
 
-import { useMemo, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   ConnectionProvider,
   WalletProvider,
@@ -26,28 +32,62 @@ import "@solana/wallet-adapter-react-ui/styles.css";
  * Coin98 and Torus, all from @solana/wallet-adapter-wallets, no
  * extra installs. The SupportedWallets strip on the home screen
  * lists exactly these adapters.
+ *
+ * Connection errors used to fail silently: tapping a wallet the
+ * page cannot see just closed the list and did nothing. onError
+ * now reports them into WalletErrorContext, and ConnectButton
+ * shows the message, so a failed connection always says why.
  */
+const WalletErrorContext = createContext<{
+  error: string | null;
+  setError: (message: string | null) => void;
+} | null>(null);
+
+export function useWalletError() {
+  const ctx = useContext(WalletErrorContext);
+  if (!ctx) {
+    throw new Error("useWalletError must be used inside SolanaWalletProvider");
+  }
+  return ctx;
+}
+
 export default function SolanaWalletProvider({
   children,
 }: {
   children: ReactNode;
 }) {
-  const wallets = useMemo(
-    () => [
+  const [error, setError] = useState<string | null>(null);
+  const wallets = useMemo(() => {
+    return [
       new PhantomWalletAdapter(),
       new SolflareWalletAdapter(),
       new CoinbaseWalletAdapter(),
       new TrustWalletAdapter(),
       new Coin98WalletAdapter(),
       new TorusWalletAdapter(),
-    ],
-    []
-  );
+    ];
+  }, []);
   return (
     <ConnectionProvider endpoint={DEVNET_RPC_URL}>
-      <WalletProvider wallets={wallets} autoConnect>
-        <WalletModalProvider>{children}</WalletModalProvider>
+      <WalletProvider
+        wallets={wallets}
+        autoConnect
+        onError={(err) => setError(friendlyWalletError(err))}
+      >
+        <WalletModalProvider>
+          <WalletErrorContext.Provider value={{ error, setError }}>
+            {children}
+          </WalletErrorContext.Provider>
+        </WalletModalProvider>
       </WalletProvider>
     </ConnectionProvider>
   );
+}
+
+function friendlyWalletError(err: Error): string {
+  const message = err.message || "Connection failed.";
+  if (/not found|not installed|not detected/i.test(message)) {
+    return "Wallet not detected on this page. Make sure the extension is installed and allowed on this site, then refresh and try again.";
+  }
+  return message;
 }
