@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useWallet } from "@solana/wallet-adapter-react";
+import { useConnection, useWallet } from "@solana/wallet-adapter-react";
+import { VersionedTransaction } from "@solana/web3.js";
 import MessageBubble, { type ChatMessage } from "./MessageBubble";
 import { authHeaders, getSession } from "@/lib/client-auth";
 import { useSessionWallet, useSignIn } from "@/hooks/useSession";
@@ -39,6 +40,14 @@ function looksLikeWalletAction(text: string): boolean {
   return WALLET_ACTION_WORDS.some((word) => lower.includes(word));
 }
 
+/** Base64 to bytes without Buffer, so this works in the browser. */
+function base64ToBytes(base64: string): Uint8Array {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
 function greetingFor(name: string | null): ChatMessage {
   const hello = name
     ? `Hi ${name}, I'm mie, your agent wallet on Solana.`
@@ -63,7 +72,8 @@ export default function ChatPanel({
   onOrderCreated?: () => void;
   externalMessage?: { text: string; nonce: number } | null;
 }) {
-  const { publicKey } = useWallet();
+  const { publicKey, signTransaction } = useWallet();
+  const { connection } = useConnection();
   const sessionWallet = useSessionWallet();
   const { signIn } = useSignIn();
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -72,6 +82,7 @@ export default function ChatPanel({
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [speaking, setSpeaking] = useState(false);
+  const [signingSwap, setSigningSwap] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const sendRef = useRef(send);
   sendRef.current = send;
@@ -119,10 +130,18 @@ export default function ChatPanel({
       const data = (await res.json()) as {
         reply?: string;
         error?: string;
+        data?: { swapTransaction?: string };
       };
       const reply =
         data.reply ?? data.error ?? "Something went wrong. Try again.";
-      setMessages((m) => [...m, { role: "agent", text: reply }]);
+      const swapTx =
+        typeof data.data?.swapTransaction === "string"
+          ? data.data.swapTransaction
+          : undefined;
+      setMessages((m) => [
+        ...m,
+        { role: "agent", text: reply, ...(swapTx ? { swapTx } : {}) },
+      ]);
       if (data.reply) onOrderCreated?.();
     } catch {
       setMessages((m) => [
@@ -131,6 +150,54 @@ export default function ChatPanel({
       ]);
     } finally {
       setSending(false);
+    }
+  }
+
+  /**
+   * Sign and send a swap the agent built. The transaction is only good
+   * for a minute or so (its blockhash expires), so a late tap fails
+   * and the user asks again for a fresh quote. A rejected signature
+   * stops here, nothing retries on its own.
+   */
+  async function signSwap(txBase64: string) {
+    if (signingSwap || !publicKey || !signTransaction) return;
+    setSigningSwap(true);
+    const clearButton = () =>
+      setMessages((m) =>
+        m.map((msg) =>
+          msg.swapTx === txBase64 ? { ...msg, swapTx: undefined } : msg
+        )
+      );
+    try {
+      const tx = VersionedTransaction.deserialize(base64ToBytes(txBase64));
+      const signed = await signTransaction(tx);
+      const signature = await connection.sendRawTransaction(
+        signed.serialize()
+      );
+      await connection.confirmTransaction(signature, "confirmed");
+      clearButton();
+      setMessages((m) => [
+        ...m,
+        {
+          role: "agent",
+          text: `Swap sent. Signature: ${signature}. Your USDC should show up in your wallet in a moment.`,
+        },
+      ]);
+    } catch (err) {
+      const detail = (err as Error).message || "Swap failed.";
+      clearButton();
+      const rejected = /reject|denied|cancelled/i.test(detail);
+      setMessages((m) => [
+        ...m,
+        {
+          role: "agent",
+          text: rejected
+            ? "You rejected the signature, so the swap did not run. Ask me again when you are ready."
+            : `The swap did not go through (${detail}). Ask me again for a fresh quote.`,
+        },
+      ]);
+    } finally {
+      setSigningSwap(false);
     }
   }
 
@@ -218,6 +285,8 @@ export default function ChatPanel({
             message={message}
             onSpeak={speak}
             speaking={speaking}
+            onSignSwap={signSwap}
+            signingSwap={signingSwap}
           />
         ))}
         {sending && (

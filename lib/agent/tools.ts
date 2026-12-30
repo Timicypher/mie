@@ -5,11 +5,7 @@
  */
 import { PublicKey } from "@solana/web3.js";
 import { getConnection, getSolBalance, getUsdcBalance } from "../solana";
-import {
-  getJupiterQuote,
-  quoteOutUsdc,
-  buildSwapTransaction,
-} from "../jupiter";
+import { getRaydiumQuote, buildRaydiumSwap } from "../raydium";
 import {
   deriveEscrowPda,
   isEscrowProgramDeployed,
@@ -38,33 +34,37 @@ const ESCROW_EXPIRY_SECONDS = 30 * 60;
 
 // ---------------------------------------------------------------------------
 // swap, "convert 0.5 SOL to USDC"
+// Runs on the Raydium devnet pool, not Jupiter: Jupiter quotes market
+// prices but cannot execute on devnet, while the pool quote is the
+// amount the swap really pays. Devnet prices are test prices.
 // ---------------------------------------------------------------------------
 export async function swapTool(input: {
   walletAddress: string | null;
   amountSol: number;
 }): Promise<Result> {
   try {
-    const quote = await getJupiterQuote(input.amountSol);
-    const outUsdc = quoteOutUsdc(quote);
+    const quote = await getRaydiumQuote(input.amountSol);
+    const outUsdc = quote.outUsdc;
     if (!input.walletAddress) {
       return {
         ok: true,
         reply:
-          `${input.amountSol} SOL is about ${outUsdc.toFixed(2)} USDC right now ` +
-          `(Jupiter quote, ${quote.priceImpactPct}% price impact). ` +
+          `${input.amountSol} SOL is about ${outUsdc.toFixed(2)} USDC in the Raydium devnet pool right now ` +
+          `(about ${quote.priceUsdcPerSol.toFixed(2)} USDC per SOL). ` +
+          `Devnet prices are test prices, not market prices. ` +
           `Connect your wallet and I'll build the swap for you to sign.`,
         data: { quote, outUsdc },
       };
     }
-    const built = await buildSwapTransaction(
-      quote,
+    const built = await buildRaydiumSwap(
+      input.amountSol,
       new PublicKey(input.walletAddress)
     );
     if (!built.supported) {
       return {
         ok: true,
         reply:
-          `${input.amountSol} SOL is about ${outUsdc.toFixed(2)} USDC right now. ` +
+          `${input.amountSol} SOL is about ${outUsdc.toFixed(2)} USDC in the Raydium devnet pool right now. ` +
           `${built.reason}`,
         data: { quote, outUsdc, swapSupported: false },
       };
@@ -72,8 +72,9 @@ export async function swapTool(input: {
     return {
       ok: true,
       reply:
-        `Ready: ${input.amountSol} SOL → about ${outUsdc.toFixed(2)} USDC. ` +
-        `Sign the swap in your wallet to finish it.`,
+        `Ready: ${input.amountSol} SOL → about ${outUsdc.toFixed(2)} USDC in the Raydium devnet pool ` +
+        `(about ${quote.priceUsdcPerSol.toFixed(2)} USDC per SOL, a devnet test price). ` +
+        `Tap Sign swap below to finish it in your wallet.`,
       data: { quote, outUsdc, swapTransaction: built.swapTransaction },
     };
   } catch (error) {

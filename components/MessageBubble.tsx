@@ -3,6 +3,8 @@
 export interface ChatMessage {
   role: "user" | "agent";
   text: string;
+  /** Base64 unsigned versioned swap transaction, set on the agent reply that built it. */
+  swapTx?: string;
 }
 
 /** One chat bubble. The agent's bubble can speak via the voice button. */
@@ -10,10 +12,14 @@ export default function MessageBubble({
   message,
   onSpeak,
   speaking,
+  onSignSwap,
+  signingSwap,
 }: {
   message: ChatMessage;
   onSpeak?: (text: string) => void;
   speaking?: boolean;
+  onSignSwap?: (tx: string) => void;
+  signingSwap?: boolean;
 }) {
   const isUser = message.role === "user";
   return (
@@ -26,6 +32,16 @@ export default function MessageBubble({
         }`}
       >
         <p className="whitespace-pre-wrap break-words">{message.text}</p>
+        {!isUser && message.swapTx && onSignSwap && (
+          <button
+            type="button"
+            onClick={() => onSignSwap(message.swapTx as string)}
+            disabled={signingSwap}
+            className="mt-2 w-full rounded-full bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700 disabled:opacity-50"
+          >
+            {signingSwap ? "Waiting for your wallet…" : "Sign swap in your wallet"}
+          </button>
+        )}
         {!isUser && onSpeak && (
           <button
             type="button"
