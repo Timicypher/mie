@@ -23,6 +23,11 @@ export default function SupportedWallets() {
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
 
+  // Once a wallet is connected this panel has nothing to say: the
+  // header button shows the address and the menu handles disconnect
+  // and change. So the whole strip hides until the wallet is gone.
+  if (connected) return null;
+
   async function onTap(name: string, url: string, readyState: string) {
     if (connected && wallet?.adapter.name === name) {
       await disconnect();
