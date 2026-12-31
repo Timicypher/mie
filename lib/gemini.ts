@@ -6,6 +6,11 @@
  * needed, key from Google AI Studio). Returns the reply text, or null
  * when the key is missing or anything fails, so callers can fall back
  * to their canned reply.
+ *
+ * Key format: new keys from AI Studio start with AQ. (auth keys, since
+ * 28 May 2026), not the old AIza standard keys. AQ. keys work on the
+ * native endpoint with the x-goog-api-key header, which is how this
+ * helper sends the key. The key was re-saved on Vercel 31 Dec 2026.
  */
 const DEFAULT_MODEL = "gemini-2.5-flash";
 
