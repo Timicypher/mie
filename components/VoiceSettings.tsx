@@ -1,6 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import {
+  GEMINI_VOICES,
+  DEFAULT_GEMINI_VOICE,
+} from "@/lib/gemini-voices";
 
 export const VOICE_KEY = "mie-voice";
 
@@ -8,91 +12,96 @@ export const VOICE_KEY = "mie-voice";
 const SAMPLE_TEXT = "Hi, I'm mie, your AI agent wallet on Solana.";
 
 /**
- * AI voice picker. Lists the voices the browser itself offers
- * (speechSynthesis), so there is no new service or key. The choice
- * is saved by voiceURI and ChatPanel's browser-voice fallback reads
- * it when it speaks. ElevenLabs stays primary when its key is set
- * on the server, this only changes the fallback voice.
- * Picking a voice plays a short sample in it, so you hear it
- * before you settle on it.
+ * AI voice picker. Lists Gemini's 30 prebuilt voices, the voices mie
+ * actually speaks with, made by the same Gemini key as the chat brain.
+ * The choice is saved by voice name and the chat sends it to /api/voice
+ * with every reply it reads aloud. Picking a voice plays a short sample
+ * in it, so you hear it before you settle on it. When the voice service
+ * is unavailable, the chat falls back to the browser's built-in voice.
  */
 export default function VoiceSettings() {
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [selected, setSelected] = useState("");
-  const [supported, setSupported] = useState(true);
   const [previewing, setPreviewing] = useState(false);
+  const [previewError, setPreviewError] = useState("");
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
-    if (!("speechSynthesis" in window)) {
-      setSupported(false);
-      return;
-    }
     try {
-      setSelected(localStorage.getItem(VOICE_KEY) ?? "");
+      const saved = localStorage.getItem(VOICE_KEY) ?? "";
+      // Only a Gemini voice name counts now. An old browser voice
+      // saved before the upgrade is treated as the default.
+      setSelected(GEMINI_VOICES.some((v) => v.name === saved) ? saved : "");
     } catch {
       // No storage, the default voice stays.
     }
-    const load = () => setVoices(window.speechSynthesis.getVoices());
-    load();
-    window.speechSynthesis.addEventListener("voiceschanged", load);
     return () => {
-      window.speechSynthesis.removeEventListener("voiceschanged", load);
-      window.speechSynthesis.cancel();
+      if (audioRef.current) audioRef.current.pause();
     };
+    // Only on mount and unmount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function pick(voiceURI: string) {
-    setSelected(voiceURI);
+  function stopPreview() {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+    setPreviewing(false);
+  }
+
+  /** Speak the sample sentence in the given Gemini voice, via the server. */
+  async function previewVoice(voiceName: string) {
+    stopPreview();
+    setPreviewError("");
+    setPreviewing(true);
     try {
-      if (voiceURI) {
-        localStorage.setItem(VOICE_KEY, voiceURI);
+      const res = await fetch("/api/voice", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: SAMPLE_TEXT, voice: voiceName }),
+      });
+      if (!res.ok) throw new Error("Voice service failed.");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      audioRef.current = audio;
+      audio.onended = () => {
+        setPreviewing(false);
+        URL.revokeObjectURL(url);
+      };
+      audio.onerror = () => {
+        setPreviewing(false);
+        URL.revokeObjectURL(url);
+      };
+      await audio.play();
+    } catch {
+      setPreviewing(false);
+      setPreviewError(
+        "Preview failed, the voice service is not available right now."
+      );
+    }
+  }
+
+  function pick(voiceName: string) {
+    setSelected(voiceName);
+    try {
+      if (voiceName) {
+        localStorage.setItem(VOICE_KEY, voiceName);
       } else {
         localStorage.removeItem(VOICE_KEY);
       }
     } catch {
       // No storage, the choice only lasts for this visit.
     }
-    previewVoice(voiceURI);
-  }
-
-  /** Speak the sample sentence in the given voice. */
-  function previewVoice(voiceURI: string) {
-    if (!("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(SAMPLE_TEXT);
-    if (voiceURI) {
-      const voice = voices.find((v) => v.voiceURI === voiceURI);
-      if (voice) utterance.voice = voice;
-    }
-    utterance.onend = () => setPreviewing(false);
-    utterance.onerror = () => setPreviewing(false);
-    setPreviewing(true);
-    window.speechSynthesis.speak(utterance);
-  }
-
-  function stopPreview() {
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-    setPreviewing(false);
-  }
-
-  if (!supported) {
-    return (
-      <section className="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-        <h2 className="text-sm font-semibold">AI voice</h2>
-        <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-          This browser has no built-in voices to pick from.
-        </p>
-      </section>
-    );
+    void previewVoice(voiceName);
   }
 
   return (
     <section className="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
       <h2 className="text-sm font-semibold">AI voice</h2>
       <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-        The voice mie uses when it reads a reply aloud and ElevenLabs is
-        not set up. Pick one from your browser&apos;s voices, and you
-        will hear a short sample in it right away.
+        The voice mie speaks with, made by Gemini. Pick one and you will
+        hear a short sample in it right away.
       </p>
       <div className="mt-3">
         <select
@@ -100,27 +109,24 @@ export default function VoiceSettings() {
           onChange={(e) => pick(e.target.value)}
           className="w-full rounded-lg border border-zinc-300 bg-transparent px-3 py-1.5 text-sm outline-none focus:border-sky-500 dark:border-zinc-700"
         >
-          <option value="">Default voice</option>
-          {voices.map((voice) => (
-            <option key={voice.voiceURI} value={voice.voiceURI}>
-              {voice.name} ({voice.lang})
+          <option value="">Default voice ({DEFAULT_GEMINI_VOICE})</option>
+          {GEMINI_VOICES.map((voice) => (
+            <option key={voice.name} value={voice.name}>
+              {voice.name} ({voice.tag})
             </option>
           ))}
         </select>
         <button
           type="button"
           onClick={() =>
-            previewing ? stopPreview() : previewVoice(selected)
+            previewing ? stopPreview() : void previewVoice(selected)
           }
           className="mt-2 rounded-full border border-zinc-300 px-3 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
         >
           {previewing ? "Stop preview" : "Hear sample"}
         </button>
-        {voices.length === 0 && (
-          <p className="mt-2 text-xs text-zinc-400">
-            Loading voices… if this stays empty, your browser has none
-            installed.
-          </p>
+        {previewError && (
+          <p className="mt-2 text-xs text-red-500">{previewError}</p>
         )}
       </div>
     </section>

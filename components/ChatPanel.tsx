@@ -262,10 +262,19 @@ export default function ChatPanel({
     stopSpeaking();
     setSpeaking(true);
     try {
+      // Send the voice picked in Settings, so the server speaks in
+      // that Gemini voice. An old browser voice saved before the
+      // upgrade is ignored by the server, which uses its default.
+      let voice = "";
+      try {
+        voice = localStorage.getItem("mie-voice") ?? "";
+      } catch {
+        // No storage, the server uses its default voice.
+      }
       const res = await fetch("/api/voice", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text }),
+        body: JSON.stringify({ text, voice }),
       });
       if (res.ok) {
         const blob = await res.blob();
