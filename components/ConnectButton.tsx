@@ -75,7 +75,7 @@ export default function ConnectButton() {
             select(null);
             setVisible(true);
           }}
-          className="rounded-full bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700"
+          className="rounded-full bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700"
         >
           Connect Wallet
         </button>
@@ -94,7 +94,7 @@ export default function ConnectButton() {
         type="button"
         onClick={() => setMenuOpen((o) => !o)}
         aria-expanded={menuOpen}
-        className="rounded-full bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700"
+        className="rounded-full bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700"
       >
         {shortenAddress(publicKey.toBase58())}
       </button>

@@ -12,6 +12,7 @@ import {
   checkBalanceTool,
 } from "./tools";
 import { setSpendingLimit } from "../queries";
+import { askGemini } from "../gemini";
 import { SYSTEM_PROMPT, FALLBACK_REPLY } from "./prompts";
 import type { ToolResult } from "../types";
 
@@ -21,7 +22,7 @@ export interface ChatInput {
 }
 
 /**
- * Optional LLM polish: when an OpenAI key is set, the tool reply is
+ * Optional LLM polish: when a Gemini key is set, the tool reply is
  * rewritten in mie's voice. Without a key the tool reply is returned as-is,
  * so the demo works with no API key at all. NoahAI keys are accepted in env
  * but the Noah endpoint is not wired yet, that is a post-hackathon step.
@@ -30,44 +31,53 @@ async function maybeRefineWithLlm(
   toolReply: string,
   userMessage: string
 ): Promise<string> {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) return toolReply;
-  try {
-    const res = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: "gpt-4o-mini",
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          {
-            role: "user",
-            content:
-              `The user said: "${userMessage}".\n` +
-              `The factual answer to give is: "${toolReply}".\n` +
-              `Rewrite it briefly in your own voice, keeping every number and fact exactly the same.`,
-          },
-        ],
-        max_tokens: 200,
-      }),
-    });
-    if (!res.ok) return toolReply;
-    const data = (await res.json()) as {
-      choices?: { message?: { content?: string } }[];
-    };
-    const refined = data.choices?.[0]?.message?.content?.trim();
-    return refined || toolReply;
-  } catch {
-    return toolReply;
-  }
+  const prompt =
+    SYSTEM_PROMPT +
+    `\n\nThe user said: "${userMessage}".\n` +
+    `The factual answer to give is: "${toolReply}".\n` +
+    `Rewrite it briefly in your own voice, keeping every number and fact exactly the same.`;
+  const refined = await askGemini(prompt);
+  return refined || toolReply;
+}
+
+/**
+ * General chat: greetings, the time, and questions that match no tool.
+ * Answers with the same Gemini path as the reply polish, with the
+ * current time and the wallet state in context, so "hi" gets a real
+ * greeting and "what time is it" gets the time instead of the canned
+ * "I can help you buy..." reply. Without a Gemini key, or if the
+ * call fails, the canned reply stands, so the demo still works.
+ */
+async function answerGeneralWithLlm(
+  userMessage: string,
+  walletAddress: string | null
+): Promise<string> {
+  const now = new Date().toLocaleString("en-NG", {
+    timeZone: "Africa/Lagos",
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  const walletLine = walletAddress
+    ? `The user has a wallet connected (${walletAddress.slice(0, 4)}...${walletAddress.slice(-4)}).`
+    : "The user has no wallet connected.";
+  const prompt =
+    SYSTEM_PROMPT +
+    `\n\nContext: the current date and time is ${now} (West Africa Time). ${walletLine}\n\n` +
+    `The user said: "${userMessage}". Answer briefly in your own voice.`;
+  const answer = await askGemini(prompt);
+  return answer || FALLBACK_REPLY;
 }
 
 export async function handleMessage(input: ChatInput): Promise<ToolResult> {
   const intent = parseIntent(input.message);
   let result: ToolResult;
+  // The general-chat reply already comes from the LLM, so it skips the
+  // polish pass below. Tool replies still get polished.
+  let skipRefine = false;
 
   switch (intent.kind) {
     case "swap": {
@@ -137,12 +147,16 @@ export async function handleMessage(input: ChatInput): Promise<ToolResult> {
     }
     case "unknown":
     default: {
-      result = { ok: true, reply: FALLBACK_REPLY };
+      result = {
+        ok: true,
+        reply: await answerGeneralWithLlm(input.message, input.walletAddress),
+      };
+      skipRefine = true;
       break;
     }
   }
 
-  if (result.ok) {
+  if (result.ok && !skipRefine) {
     result.reply = await maybeRefineWithLlm(result.reply, input.message);
   }
   return result;

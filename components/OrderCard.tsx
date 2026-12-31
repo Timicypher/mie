@@ -8,7 +8,7 @@ const STATUS_STYLE: Record<Order["status"], string> = {
   escrow_funded:
     "bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300",
   delivered:
-    "bg-violet-100 text-violet-800 dark:bg-violet-900/40 dark:text-violet-300",
+    "bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300",
   completed:
     "bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300",
   refunded: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300",

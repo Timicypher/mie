@@ -25,3 +25,28 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* Subtle hover wiggle for the top bar and bottom bar icons: a small
+ * shake when the pointer rests on one. No library, just a keyframe.
+ * Respects reduced-motion, so it never animates for users who ask
+ * for that. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes mie-wiggle {
+    0% {
+      transform: rotate(0deg);
+    }
+    25% {
+      transform: rotate(-6deg);
+    }
+    75% {
+      transform: rotate(6deg);
+    }
+    100% {
+      transform: rotate(0deg);
+    }
+  }
+
+  .mie-icon-hover:hover svg {
+    animation: mie-wiggle 0.45s ease-in-out;
+  }
+}

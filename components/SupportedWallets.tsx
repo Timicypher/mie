@@ -74,7 +74,7 @@ export default function SupportedWallets() {
               disabled={connecting || busy !== null}
               className={`flex shrink-0 items-center gap-2 rounded-full border px-3 py-2 text-xs font-medium disabled:opacity-50 ${
                 isActive
-                  ? "border-violet-600 bg-violet-50 text-violet-700 dark:border-violet-400 dark:bg-violet-900/30 dark:text-violet-300"
+                  ? "border-sky-600 bg-sky-50 text-sky-700 dark:border-sky-400 dark:bg-sky-900/30 dark:text-sky-300"
                   : "border-zinc-200 text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
               }`}
             >

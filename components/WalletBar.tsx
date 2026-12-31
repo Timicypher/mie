@@ -21,13 +21,16 @@ export default function WalletBar() {
   return (
     <>
       <header className="sticky top-0 z-10 border-b border-zinc-200 bg-white/90 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/90">
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-3">
+        {/* On PC the bar spreads to the edges: logo and menu at the
+          left corner, wallet controls at the right corner. On mobile
+          it stays the same centred narrow bar. */}
+        <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-2 px-4 py-3 md:max-w-none md:px-6">
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
               aria-label="Open menu"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+              className="mie-icon-hover flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
             >
               <svg
                 width="18"
@@ -50,7 +53,7 @@ export default function WalletBar() {
               className="flex items-center gap-2"
             >
               <span className="text-xl font-bold tracking-tight">mie</span>
-              <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-semibold text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">
+              <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">
                 DEVNET
               </span>
             </button>

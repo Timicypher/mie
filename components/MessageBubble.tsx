@@ -27,7 +27,7 @@ export default function MessageBubble({
       <div
         className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
           isUser
-            ? "rounded-br-sm bg-violet-600 text-white"
+            ? "rounded-br-sm bg-sky-600 text-white"
             : "rounded-bl-sm bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100"
         }`}
       >
@@ -37,7 +37,7 @@ export default function MessageBubble({
             type="button"
             onClick={() => onSignSwap(message.swapTx as string)}
             disabled={signingSwap}
-            className="mt-2 w-full rounded-full bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700 disabled:opacity-50"
+            className="mt-2 w-full rounded-full bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sky-700 disabled:opacity-50"
           >
             {signingSwap ? "Waiting for your wallet…" : "Sign swap in your wallet"}
           </button>
@@ -47,7 +47,7 @@ export default function MessageBubble({
             type="button"
             onClick={() => onSpeak(message.text)}
             disabled={speaking}
-            className="mt-1.5 text-xs font-medium text-violet-600 underline-offset-2 hover:underline disabled:opacity-50 dark:text-violet-400"
+            className="mt-1.5 text-xs font-medium text-sky-600 underline-offset-2 hover:underline disabled:opacity-50 dark:text-sky-400"
           >
             {speaking ? "Speaking…" : "Listen"}
           </button>

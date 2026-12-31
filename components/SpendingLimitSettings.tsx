@@ -64,14 +64,14 @@ export default function SpendingLimitSettings() {
           value={limit}
           onChange={(e) => setLimit(Number(e.target.value) || 0)}
           disabled={!sessionWallet}
-          className="w-24 rounded-lg border border-zinc-300 bg-transparent px-3 py-1.5 text-sm outline-none focus:border-violet-500 disabled:opacity-50 dark:border-zinc-700"
+          className="w-24 rounded-lg border border-zinc-300 bg-transparent px-3 py-1.5 text-sm outline-none focus:border-sky-500 disabled:opacity-50 dark:border-zinc-700"
         />
         <span className="text-xs text-zinc-500">per day</span>
         <button
           type="button"
           onClick={() => void save()}
           disabled={!sessionWallet || saving}
-          className="rounded-full bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700 disabled:opacity-50"
+          className="rounded-full bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sky-700 disabled:opacity-50"
         >
           {saving ? "Saving…" : saved ? "Saved ✓" : "Save"}
         </button>

@@ -87,6 +87,26 @@ const TABS = [
     ),
   },
   {
+    href: "/history",
+    label: "History",
+    icon: (
+      <svg
+        width="22"
+        height="22"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <path d="M12 6v6l4 2" />
+      </svg>
+    ),
+  },
+  {
     href: "/settings",
     label: "Settings",
     icon: (
@@ -109,9 +129,9 @@ const TABS = [
 ];
 
 /**
- * Bottom navigation bar, fixed on every page: five tabs for the five
+ * Bottom navigation bar, fixed on every page: six tabs for the six
  * main pages. Schedule stays in the swipeable drawer only, so the
- * bar stays at five. Sits under the drawer backdrop when the drawer
+ * bar stays at six. Sits under the drawer backdrop when the drawer
  * is open.
  */
 export default function BottomBar() {
@@ -129,9 +149,9 @@ export default function BottomBar() {
               key={tab.href}
               href={tab.href}
               aria-label={tab.label}
-              className={`flex flex-1 flex-col items-center gap-0.5 rounded-lg py-1 text-[10px] font-medium ${
+              className={`mie-icon-hover flex flex-1 flex-col items-center gap-0.5 rounded-lg py-1 text-[10px] font-medium ${
                 active
-                  ? "text-violet-700 dark:text-violet-300"
+                  ? "text-sky-700 dark:text-sky-300"
                   : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-100"
               }`}
             >

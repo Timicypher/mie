@@ -9,6 +9,7 @@ const NAV = [
   { href: "/chat", label: "Chat" },
   { href: "/topups", label: "Top-ups" },
   { href: "/orders", label: "Orders" },
+  { href: "/history", label: "History" },
   { href: "/schedule", label: "Schedule" },
   { href: "/settings", label: "Settings" },
 ];
@@ -104,7 +105,7 @@ export default function NavDrawer({
       >
         <div className="flex items-center gap-2 border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
           <span className="text-xl font-bold tracking-tight">mie</span>
-          <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-semibold text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">
+          <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">
             DEVNET
           </span>
         </div>
@@ -118,7 +119,7 @@ export default function NavDrawer({
                 onClick={onClose}
                 className={`rounded-lg px-3 py-2.5 text-sm font-medium ${
                   active
-                    ? "bg-violet-50 text-violet-700 dark:bg-violet-900/30 dark:text-violet-300"
+                    ? "bg-sky-50 text-sky-700 dark:bg-sky-900/30 dark:text-sky-300"
                     : "text-zinc-700 hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-800"
                 }`}
               >

@@ -64,21 +64,29 @@ function greetingFor(name: string | null): ChatMessage {
  * The chat panel, mie's home screen. Sends messages to /api/chat and
  * renders the agent's replies. Voice-out uses /api/voice.
  * `externalMessage` lets the catalog send a message ("Buy me 80 CP").
+ * `initialMessages` and `onMessagesChange` let a parent own the
+ * message list, so several chats can each keep their own history.
  */
 export default function ChatPanel({
   onOrderCreated,
   externalMessage,
+  initialMessages,
+  onMessagesChange,
 }: {
   onOrderCreated?: () => void;
   externalMessage?: { text: string; nonce: number } | null;
+  initialMessages?: ChatMessage[];
+  onMessagesChange?: (messages: ChatMessage[]) => void;
 }) {
   const { publicKey, signTransaction } = useWallet();
   const { connection } = useConnection();
   const sessionWallet = useSessionWallet();
   const { signIn } = useSignIn();
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    greetingFor(null),
-  ]);
+  const [messages, setMessages] = useState<ChatMessage[]>(
+    initialMessages && initialMessages.length > 0
+      ? initialMessages
+      : [greetingFor(null)]
+  );
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [speaking, setSpeaking] = useState(false);
@@ -86,6 +94,16 @@ export default function ChatPanel({
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const sendRef = useRef(send);
   sendRef.current = send;
+  const onMessagesChangeRef = useRef(onMessagesChange);
+  onMessagesChangeRef.current = onMessagesChange;
+
+  // Report every message change to the parent, so the active chat's
+  // history is saved. Runs on mount too, with the initial list.
+  useEffect(() => {
+    onMessagesChangeRef.current?.(messages);
+    // Only re-run when the message list itself changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages]);
 
   async function send(text: string) {
     const trimmed = text.trim();
@@ -252,13 +270,25 @@ export default function ChatPanel({
     }
   }
 
-  /** No-key fallback: the device reads the reply aloud. */
+  /** No-key fallback: the device reads the reply aloud, in the
+   * voice picked in Settings when one is saved. */
   function speakWithBrowserVoice(text: string) {
     if (!("speechSynthesis" in window)) {
       setSpeaking(false);
       return;
     }
     const utterance = new SpeechSynthesisUtterance(text);
+    try {
+      const savedVoice = localStorage.getItem("mie-voice");
+      if (savedVoice) {
+        const voice = window.speechSynthesis
+          .getVoices()
+          .find((v) => v.voiceURI === savedVoice);
+        if (voice) utterance.voice = voice;
+      }
+    } catch {
+      // No storage, the default voice reads instead.
+    }
     utterance.onend = () => setSpeaking(false);
     utterance.onerror = () => setSpeaking(false);
     window.speechSynthesis.cancel();
@@ -319,12 +349,12 @@ export default function ChatPanel({
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Ask mie… e.g. buy me 80 CP"
-          className="min-w-0 flex-1 rounded-full border border-zinc-300 bg-transparent px-4 py-2 text-sm outline-none focus:border-violet-500 dark:border-zinc-700"
+          className="min-w-0 flex-1 rounded-full border border-zinc-300 bg-transparent px-4 py-2 text-sm outline-none focus:border-sky-500 dark:border-zinc-700"
         />
         <button
           type="submit"
           disabled={sending || !input.trim()}
-          className="rounded-full bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-50"
+          className="rounded-full bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-50"
         >
           Send
         </button>
