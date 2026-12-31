@@ -242,8 +242,24 @@ export default function ChatPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [externalMessage?.nonce]);
 
+  /** Stop any reply that is playing, ElevenLabs audio or the
+   * browser voice. Tapping the speaker icon again stops it. */
+  function stopSpeaking() {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    setSpeaking(false);
+  }
+
   async function speak(text: string) {
-    if (speaking) return;
+    // Tapping the speaker icon while it is playing stops it.
+    if (speaking) {
+      stopSpeaking();
+      return;
+    }
+    stopSpeaking();
     setSpeaking(true);
     try {
       const res = await fetch("/api/voice", {

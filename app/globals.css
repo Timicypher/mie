@@ -26,27 +26,17 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
-/* Subtle hover wiggle for the top bar and bottom bar icons: a small
- * shake when the pointer rests on one. No library, just a keyframe.
- * Respects reduced-motion, so it never animates for users who ask
- * for that. */
+/* Smooth lift-and-grow for the top bar and bottom bar icons: the icon
+ * rises a little and grows when the pointer rests on it, or when it is
+ * tapped. No shake, no library, just a transition. Respects
+ * reduced-motion, so it never animates for users who ask for that. */
 @media (prefers-reduced-motion: no-preference) {
-  @keyframes mie-wiggle {
-    0% {
-      transform: rotate(0deg);
-    }
-    25% {
-      transform: rotate(-6deg);
-    }
-    75% {
-      transform: rotate(6deg);
-    }
-    100% {
-      transform: rotate(0deg);
-    }
+  .mie-icon-hover svg {
+    transition: transform 0.25s ease;
   }
 
-  .mie-icon-hover:hover svg {
-    animation: mie-wiggle 0.45s ease-in-out;
+  .mie-icon-hover:hover svg,
+  .mie-icon-hover:active svg {
+    transform: translateY(-2px) scale(1.12);
   }
 }
