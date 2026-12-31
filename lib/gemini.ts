@@ -33,7 +33,11 @@ export async function askGemini(prompt: string): Promise<string | null> {
         }),
       }
     );
-    if (!res.ok) return null;
+    if (!res.ok) {
+      const errText = await res.text().catch(() => "");
+      console.error("Gemini API error:", res.status, errText.slice(0, 200));
+      return null;
+    }
     const data = (await res.json()) as {
       candidates?: { content?: { parts?: { text?: string }[] } }[];
     };
@@ -42,7 +46,11 @@ export async function askGemini(prompt: string): Promise<string | null> {
       .join("")
       .trim();
     return text || null;
-  } catch {
+  } catch (e) {
+    console.error(
+      "Gemini fetch failed:",
+      e instanceof Error ? e.message : String(e)
+    );
     return null;
   }
 }
