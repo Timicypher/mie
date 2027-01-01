@@ -10,7 +10,10 @@ import {
   buyTopupTool,
   scheduleTool,
   checkBalanceTool,
+  sendSolTool,
+  withdrawTool,
 } from "./tools";
+import { getRaydiumQuote } from "../raydium";
 import { setSpendingLimit } from "../queries";
 import { askGemini } from "../gemini";
 import { SYSTEM_PROMPT, FALLBACK_REPLY } from "./prompts";
@@ -99,6 +102,63 @@ export async function handleMessage(input: ChatInput): Promise<ToolResult> {
       }
       result = await swapTool({
         walletAddress: input.walletAddress,
+        amountSol: intent.amountSol,
+      });
+      break;
+    }
+    case "send": {
+      if (!input.walletAddress) {
+        result = {
+          ok: false,
+          reply:
+            "Connect your wallet first so I know whose agent wallet to send from.",
+        };
+        break;
+      }
+      if (!intent.amountSol || !intent.toAddress) {
+        result = {
+          ok: false,
+          reply:
+            "Tell me how much SOL and which address, like: send 0.1 SOL to 3L2A3NYaAX2EGqrTxQ3FbGgWVgunpromviCxpWVWiEeC.",
+        };
+        break;
+      }
+      // Price the SOL for the spending-limit guardrail, from the pool.
+      let amountUsd: number;
+      try {
+        const price = await getRaydiumQuote(1);
+        amountUsd = intent.amountSol * price.priceUsdcPerSol;
+      } catch {
+        result = {
+          ok: false,
+          reply: "I couldn't price the send just now, try again in a moment.",
+        };
+        break;
+      }
+      const guard = await checkSpendingLimit(input.walletAddress, amountUsd);
+      if (!guard.allowed) {
+        result = { ok: false, reply: guard.reason };
+        break;
+      }
+      result = await sendSolTool({
+        userWallet: input.walletAddress,
+        toAddress: intent.toAddress,
+        amountSol: intent.amountSol,
+        amountUsd,
+      });
+      break;
+    }
+    case "withdraw": {
+      if (!input.walletAddress) {
+        result = {
+          ok: false,
+          reply:
+            "Connect your wallet first so I know where to send the funds back to.",
+        };
+        break;
+      }
+      result = await withdrawTool({
+        userWallet: input.walletAddress,
         amountSol: intent.amountSol,
       });
       break;

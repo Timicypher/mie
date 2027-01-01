@@ -3,9 +3,27 @@
  * Tools do the work; intents.ts decides which tool runs; guardrails.ts
  * decides whether money tools are allowed to run.
  */
-import { PublicKey } from "@solana/web3.js";
-import { getConnection, getSolBalance, getUsdcBalance } from "../solana";
-import { getRaydiumQuote, buildRaydiumSwap } from "../raydium";
+import {
+  PublicKey,
+  SystemProgram,
+  Transaction,
+  VersionedTransaction,
+  sendAndConfirmTransaction,
+  type Keypair,
+} from "@solana/web3.js";
+import {
+  getConnection,
+  getSolBalance,
+  getUsdcBalance,
+  shortenAddress,
+  LAMPORTS_PER_SOL,
+} from "../solana";
+import { getAgentKeypair } from "../agent-wallet";
+import {
+  getRaydiumQuote,
+  buildRaydiumSwap,
+  type RaydiumQuote,
+} from "../raydium";
 import {
   deriveEscrowPda,
   isEscrowProgramDeployed,
@@ -56,6 +74,30 @@ export async function swapTool(input: {
         data: { quote, outUsdc },
       };
     }
+    // The agent wallet acts on its own when it holds enough SOL, so the
+    // user never sees a Sign popup. Any failure here falls through to
+    // building the transaction for the user to sign in their wallet.
+    try {
+      const agent = getAgentKeypair(input.walletAddress);
+      const agentConnection = getConnection();
+      const agentBalance = await agentConnection.getBalance(agent.publicKey);
+      const neededLamports =
+        Math.floor(input.amountSol * LAMPORTS_PER_SOL) + 1_000_000;
+      if (agentBalance >= neededLamports) {
+        const executed = await executeAgentSwap(
+          input.walletAddress,
+          input.amountSol,
+          agent,
+          quote
+        );
+        if (executed) return executed;
+      }
+    } catch (error) {
+      console.error(
+        "Agent swap fell back to signing:",
+        error instanceof Error ? error.message : String(error)
+      );
+    }
     const built = await buildRaydiumSwap(
       input.amountSol,
       new PublicKey(input.walletAddress)
@@ -81,6 +123,218 @@ export async function swapTool(input: {
     return {
       ok: false,
       reply: `I couldn't get a swap quote just now (${(error as Error).message}). Try again in a moment.`,
+    };
+  }
+}
+
+/**
+ * Record an agent-executed money action as an order, so the daily
+ * spending limit counts it and it shows up in History. The money has
+ * already moved by the time this runs, so a bookkeeping failure is
+ * logged, never turned into an error reply.
+ */
+async function recordAgentOrder(input: {
+  walletAddress: string;
+  itemId: string;
+  itemName: string;
+  amountUsd: number;
+}): Promise<void> {
+  try {
+    const order = await createOrder({
+      walletAddress: input.walletAddress,
+      itemId: input.itemId,
+      itemName: input.itemName,
+      amountUsd: input.amountUsd,
+      quantity: 1,
+    });
+    await updateOrderStatus(order.id, "completed");
+  } catch (error) {
+    console.error(
+      "recordAgentOrder failed:",
+      error instanceof Error ? error.message : String(error)
+    );
+  }
+}
+
+/**
+ * Run a Raydium swap from the agent wallet, signed on the server.
+ * Returns null when nothing went on-chain, so the caller can fall back
+ * to the user-signing flow. Once the transaction is sent, it always
+ * returns a reply with the signature, never null, so the swap cannot
+ * run twice.
+ */
+async function executeAgentSwap(
+  userWallet: string,
+  amountSol: number,
+  agent: Keypair,
+  quote: RaydiumQuote
+): Promise<Result | null> {
+  try {
+    const built = await buildRaydiumSwap(amountSol, agent.publicKey);
+    if (!built.supported || !built.swapTransaction) return null;
+    const connection = getConnection();
+    const tx = VersionedTransaction.deserialize(
+      Buffer.from(built.swapTransaction, "base64")
+    );
+    tx.sign([agent]);
+    const signature = await connection.sendRawTransaction(tx.serialize());
+    try {
+      await connection.confirmTransaction(signature, "confirmed");
+    } catch {
+      // Sent but the confirmation is uncertain, report the signature
+      // and do not fall back, the swap may still land.
+      return {
+        ok: true,
+        reply:
+          `Swap sent from your agent wallet: ${amountSol} SOL → about ${quote.outUsdc.toFixed(2)} USDC. ` +
+          `Signature: ${signature}. Confirmation is still pending, check the signature on-chain.`,
+        data: { quote, outUsdc: quote.outUsdc, signature },
+      };
+    }
+    await recordAgentOrder({
+      walletAddress: userWallet,
+      itemId: "agent-swap",
+      itemName: `Swap ${amountSol} SOL to USDC (agent wallet)`,
+      amountUsd: quote.outUsdc,
+    });
+    return {
+      ok: true,
+      reply:
+        `Swapped from your agent wallet, no signing needed: ${amountSol} SOL → about ${quote.outUsdc.toFixed(2)} USDC ` +
+        `(about ${quote.priceUsdcPerSol.toFixed(2)} USDC per SOL, a devnet test price). Signature: ${signature}.`,
+      data: { quote, outUsdc: quote.outUsdc, signature },
+    };
+  } catch (error) {
+    console.error(
+      "executeAgentSwap failed:",
+      error instanceof Error ? error.message : String(error)
+    );
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// send_sol, "send 0.1 SOL to 3L2A..."
+// Runs from the agent wallet, signed on the server, no wallet popup.
+// The handler already checked the spending limit before calling this.
+// ---------------------------------------------------------------------------
+export async function sendSolTool(input: {
+  userWallet: string;
+  toAddress: string;
+  amountSol: number;
+  amountUsd: number;
+}): Promise<Result> {
+  let to: PublicKey;
+  try {
+    to = new PublicKey(input.toAddress);
+  } catch {
+    return {
+      ok: false,
+      reply:
+        "That address does not look like a Solana wallet address. Check it and try again.",
+    };
+  }
+  if (input.amountSol <= 0) {
+    return { ok: false, reply: "The amount has to be above zero." };
+  }
+  const agent = getAgentKeypair(input.userWallet);
+  const connection = getConnection();
+  const lamports = Math.floor(input.amountSol * LAMPORTS_PER_SOL);
+  const balance = await connection.getBalance(agent.publicKey);
+  if (balance < lamports + 5_000) {
+    return {
+      ok: false,
+      reply:
+        `The agent wallet holds ${(balance / LAMPORTS_PER_SOL).toFixed(4)} SOL, not enough to send ${input.amountSol} SOL. ` +
+        `Fund it first, its address is in Settings under Agent wallet.`,
+    };
+  }
+  try {
+    const tx = new Transaction().add(
+      SystemProgram.transfer({
+        fromPubkey: agent.publicKey,
+        toPubkey: to,
+        lamports,
+      })
+    );
+    const signature = await sendAndConfirmTransaction(connection, tx, [agent]);
+    await recordAgentOrder({
+      walletAddress: input.userWallet,
+      itemId: "agent-send",
+      itemName: `Send ${input.amountSol} SOL to ${shortenAddress(to.toBase58())}`,
+      amountUsd: input.amountUsd,
+    });
+    return {
+      ok: true,
+      reply:
+        `Sent ${input.amountSol} SOL to ${shortenAddress(to.toBase58())} from your agent wallet, no signing needed. Signature: ${signature}.`,
+      data: { signature, amountSol: input.amountSol, to: to.toBase58() },
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      reply: `The send did not go through (${(error as Error).message}). Try again.`,
+    };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// withdraw, "withdraw my agent funds"
+// Sends the agent wallet's SOL back to the user's own wallet. This is a
+// refund of the user's own money, so it does not count against the
+// spending limit and needs no guardrail.
+// ---------------------------------------------------------------------------
+export async function withdrawTool(input: {
+  userWallet: string;
+  amountSol: number | null;
+}): Promise<Result> {
+  const user = new PublicKey(input.userWallet);
+  const agent = getAgentKeypair(input.userWallet);
+  const connection = getConnection();
+  const balance = await connection.getBalance(agent.publicKey);
+  // Leave a little behind for future fees when withdrawing everything.
+  const reserveLamports = 10_000;
+  let lamports: number;
+  if (input.amountSol === null) {
+    lamports = balance - reserveLamports;
+  } else {
+    if (input.amountSol <= 0) {
+      return { ok: false, reply: "The amount has to be above zero." };
+    }
+    lamports = Math.floor(input.amountSol * LAMPORTS_PER_SOL);
+  }
+  if (lamports <= 0) {
+    return {
+      ok: false,
+      reply: `The agent wallet holds ${(balance / LAMPORTS_PER_SOL).toFixed(4)} SOL, there is nothing to withdraw.`,
+    };
+  }
+  if (balance < lamports + 5_000) {
+    return {
+      ok: false,
+      reply:
+        `The agent wallet holds ${(balance / LAMPORTS_PER_SOL).toFixed(4)} SOL, not enough to withdraw ${(lamports / LAMPORTS_PER_SOL).toFixed(4)} SOL.`,
+    };
+  }
+  try {
+    const tx = new Transaction().add(
+      SystemProgram.transfer({
+        fromPubkey: agent.publicKey,
+        toPubkey: user,
+        lamports,
+      })
+    );
+    const signature = await sendAndConfirmTransaction(connection, tx, [agent]);
+    return {
+      ok: true,
+      reply:
+        `Withdrew ${(lamports / LAMPORTS_PER_SOL).toFixed(4)} SOL from your agent wallet back to your wallet. Signature: ${signature}.`,
+      data: { signature, amountSol: lamports / LAMPORTS_PER_SOL },
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      reply: `The withdrawal did not go through (${(error as Error).message}). Try again.`,
     };
   }
 }

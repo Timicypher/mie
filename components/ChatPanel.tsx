@@ -25,6 +25,7 @@ const WALLET_ACTION_WORDS = [
   "swap",
   "convert",
   "send",
+  "withdraw",
   "pay",
   "schedule",
   "limit",

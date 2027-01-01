@@ -12,6 +12,8 @@ export type Intent =
   | { kind: "schedule"; action: string; runAt: Date }
   | { kind: "check_balance" }
   | { kind: "set_limit"; dailyLimitUsd: number }
+  | { kind: "send"; amountSol: number | null; toAddress: string | null }
+  | { kind: "withdraw"; amountSol: number | null }
   | { kind: "unknown"; text: string };
 
 function extractSolAmount(text: string): number | null {
@@ -46,6 +48,22 @@ export function parseIntent(message: string): Intent {
   const limitMatch = lower.match(/limit[^0-9]*\$?(\d+(?:\.\d+)?)/);
   if (lower.includes("limit") && limitMatch) {
     return { kind: "set_limit", dailyLimitUsd: Number(limitMatch[1]) };
+  }
+
+  // Send: "send 0.1 SOL to 3L2A..."
+  if (lower.includes("send") && lower.includes("sol")) {
+    const amountSol = extractSolAmount(lower);
+    const toMatch = text.match(/to\s+([1-9A-HJ-NP-Za-km-z]{32,44})/);
+    return {
+      kind: "send",
+      amountSol,
+      toAddress: toMatch ? toMatch[1] : null,
+    };
+  }
+
+  // Withdraw: "withdraw my agent funds", "withdraw 0.2 SOL"
+  if (lower.includes("withdraw")) {
+    return { kind: "withdraw", amountSol: extractSolAmount(lower) };
   }
 
   // Balance: "balance", "how much do I have"
