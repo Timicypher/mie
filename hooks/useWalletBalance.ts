@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useConnection, useWallet } from "@solana/wallet-adapter-react";
+import { useConnection } from "@solana/wallet-adapter-react";
 import { PublicKey } from "@solana/web3.js";
 import { getSolBalance, getUsdcBalance } from "@/lib/solana";
+import { useActiveWallet } from "@/hooks/useSession";
 
 export interface WalletBalances {
   sol: number | null;
@@ -11,10 +12,12 @@ export interface WalletBalances {
   loading: boolean;
 }
 
-/** Live devnet SOL + USDC balances for the connected wallet. */
+/** Live devnet SOL + USDC balances for the wallet in use, connected
+ * or device wallet. */
 export function useWalletBalance(): WalletBalances {
   const { connection } = useConnection();
-  const { publicKey } = useWallet();
+  const active = useActiveWallet();
+  const address = active?.address ?? null;
   const [balances, setBalances] = useState<WalletBalances>({
     sol: null,
     usdc: null,
@@ -22,13 +25,13 @@ export function useWalletBalance(): WalletBalances {
   });
 
   useEffect(() => {
-    if (!publicKey) {
+    if (!address) {
       setBalances({ sol: null, usdc: null, loading: false });
       return;
     }
     let cancelled = false;
     setBalances((b) => ({ ...b, loading: true }));
-    const owner = new PublicKey(publicKey.toBase58());
+    const owner = new PublicKey(address);
     Promise.all([
       getSolBalance(connection, owner),
       getUsdcBalance(connection, owner),
@@ -42,7 +45,7 @@ export function useWalletBalance(): WalletBalances {
     return () => {
       cancelled = true;
     };
-  }, [connection, publicKey]);
+  }, [connection, address]);
 
   return balances;
 }

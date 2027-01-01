@@ -36,7 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           }}
         />
       </head>
-      <body className="min-h-full flex flex-col bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
+      <body className="min-h-full flex flex-col bg-[#f4fbff] text-zinc-900 dark:bg-[#051c30] dark:text-zinc-100">
         <SolanaWalletProvider>
           <WalletBar />
           {children}

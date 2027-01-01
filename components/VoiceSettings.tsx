@@ -100,35 +100,58 @@ export default function VoiceSettings() {
     <section className="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
       <h2 className="text-sm font-semibold">AI voice</h2>
       <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-        The voice mie speaks with, made by Gemini. Pick one and you will
-        hear a short sample in it right away.
+        The voice mie speaks with, made by Gemini. Tap a voice to hear a
+        short sample in it right away.
       </p>
-      <div className="mt-3">
-        <select
-          value={selected}
-          onChange={(e) => pick(e.target.value)}
-          className="w-full rounded-lg border border-zinc-300 bg-transparent px-3 py-1.5 text-sm outline-none focus:border-sky-500 dark:border-zinc-700"
-        >
-          <option value="">Default voice ({DEFAULT_GEMINI_VOICE})</option>
-          {GEMINI_VOICES.map((voice) => (
-            <option key={voice.name} value={voice.name}>
-              {voice.name} ({voice.tag})
-            </option>
-          ))}
-        </select>
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
         <button
           type="button"
-          onClick={() =>
-            previewing ? stopPreview() : void previewVoice(selected)
-          }
-          className="mt-2 rounded-full border border-zinc-300 px-3 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+          onClick={() => pick("")}
+          aria-pressed={selected === ""}
+          className={`rounded-xl border p-2.5 text-left ${
+            selected === ""
+              ? "border-sky-500 bg-sky-50 dark:border-sky-400 dark:bg-sky-900/30"
+              : "border-zinc-200 hover:border-sky-300 dark:border-zinc-700 dark:hover:border-sky-700"
+          }`}
         >
-          {previewing ? "Stop preview" : "Hear sample"}
+          <span className="block text-xs font-bold">
+            Default ({DEFAULT_GEMINI_VOICE})
+          </span>
+          <span className="block text-[11px] text-zinc-500 dark:text-zinc-400">
+            Firm
+          </span>
         </button>
-        {previewError && (
-          <p className="mt-2 text-xs text-red-500">{previewError}</p>
-        )}
+        {GEMINI_VOICES.map((voice) => (
+          <button
+            key={voice.name}
+            type="button"
+            onClick={() => pick(voice.name)}
+            aria-pressed={selected === voice.name}
+            className={`rounded-xl border p-2.5 text-left ${
+              selected === voice.name
+                ? "border-sky-500 bg-sky-50 dark:border-sky-400 dark:bg-sky-900/30"
+                : "border-zinc-200 hover:border-sky-300 dark:border-zinc-700 dark:hover:border-sky-700"
+            }`}
+          >
+            <span className="block text-xs font-bold">{voice.name}</span>
+            <span className="block text-[11px] text-zinc-500 dark:text-zinc-400">
+              {voice.tag}
+            </span>
+          </button>
+        ))}
       </div>
+      <button
+        type="button"
+        onClick={() =>
+          previewing ? stopPreview() : void previewVoice(selected)
+        }
+        className="mt-2 rounded-full border border-zinc-300 px-3 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+      >
+        {previewing ? "Stop preview" : "Hear sample"}
+      </button>
+      {previewError && (
+        <p className="mt-2 text-xs text-red-500">{previewError}</p>
+      )}
     </section>
   );
 }

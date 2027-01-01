@@ -11,6 +11,8 @@ export interface ChatSession {
   id: string;
   title: string;
   createdAt: string;
+  /** Last time a message was added, for the list's time label. */
+  updatedAt?: string;
   messages: ChatMessage[];
 }
 
@@ -67,10 +69,12 @@ export function ensureMainChat(chats: ChatSession[]): ChatSession[] {
 export function createChat(chats: ChatSession[], title: string): ChatSession {
   const trimmed = title.trim();
   const numbered = chats.filter((c) => c.id !== MAIN_CHAT_ID).length + 1;
+  const now = new Date().toISOString();
   return {
     id: newId(),
     title: trimmed || `Chat ${numbered}`,
-    createdAt: new Date().toISOString(),
+    createdAt: now,
+    updatedAt: now,
     messages: [],
   };
 }
@@ -91,5 +95,8 @@ export function updateChatMessages(
   messages: ChatMessage[]
 ): ChatSession[] {
   const list = ensureMainChat(chats);
-  return list.map((c) => (c.id === id ? { ...c, messages } : c));
+  const now = new Date().toISOString();
+  return list.map((c) =>
+    c.id === id ? { ...c, messages, updatedAt: now } : c
+  );
 }

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
+import { useActiveWallet } from "@/hooks/useSession";
 
 /**
  * Mini rectangle showing the wallets mie supports.
@@ -20,13 +21,15 @@ const DISPLAY_NAMES: Record<string, string> = {
 };
 export default function SupportedWallets() {
   const { wallets, wallet, connected, connecting, disconnect } = useWallet();
+  const active = useActiveWallet();
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
 
-  // Once a wallet is connected this panel has nothing to say: the
-  // header button shows the address and the menu handles disconnect
+  // Once a wallet is in use this panel has nothing to say: the
+  // header button shows the wallet and the menu handles disconnect
   // and change. So the whole strip hides until the wallet is gone.
-  if (connected) return null;
+  // That covers the Agentic wallet too, which needs no extension.
+  if (connected || active) return null;
 
   async function onTap(name: string, url: string, readyState: string) {
     if (connected && wallet?.adapter.name === name) {

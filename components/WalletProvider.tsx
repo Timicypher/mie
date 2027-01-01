@@ -57,6 +57,16 @@ export default function SolanaWalletProvider({
   children: ReactNode;
 }) {
   const [error, setError] = useState<string | null>(null);
+  // No auto-connect when the user picked the Agentic wallet: the
+  // adapter reconnecting would silently take over from the device
+  // wallet they chose. Explicit connects still work through the modal.
+  const [autoConnect] = useState(() => {
+    try {
+      return localStorage.getItem("mie-wallet-mode") !== "agentic";
+    } catch {
+      return true;
+    }
+  });
   const wallets = useMemo(() => {
     return [
       new PhantomWalletAdapter(),
@@ -71,7 +81,7 @@ export default function SolanaWalletProvider({
     <ConnectionProvider endpoint={DEVNET_RPC_URL}>
       <WalletProvider
         wallets={wallets}
-        autoConnect
+        autoConnect={autoConnect}
         onError={(err) => setError(friendlyWalletError(err))}
       >
         <WalletModalProvider>

@@ -55,26 +55,41 @@ export default function SpendingLimitSettings() {
         mie never spends past this in a day. Defaults to $
         {DEFAULT_DAILY_LIMIT_USD}.
       </p>
-      <div className="mt-3 flex items-center gap-2">
-        <label className="text-sm text-zinc-600 dark:text-zinc-300">$</label>
+      <div className="mt-3 flex flex-col gap-2">
         <input
-          type="number"
+          type="range"
           min={1}
+          max={100}
           step={1}
           value={limit}
           onChange={(e) => setLimit(Number(e.target.value) || 0)}
           disabled={!sessionWallet}
-          className="w-24 rounded-lg border border-zinc-300 bg-transparent px-3 py-1.5 text-sm outline-none focus:border-sky-500 disabled:opacity-50 dark:border-zinc-700"
+          aria-label="Daily spending limit in dollars"
+          className="w-full accent-sky-600 disabled:opacity-50"
         />
-        <span className="text-xs text-zinc-500">per day</span>
-        <button
-          type="button"
-          onClick={() => void save()}
-          disabled={!sessionWallet || saving}
-          className="rounded-full bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sky-700 disabled:opacity-50"
-        >
-          {saving ? "Saving…" : saved ? "Saved ✓" : "Save"}
-        </button>
+        <div className="flex items-center gap-2">
+          <label className="text-sm text-zinc-600 dark:text-zinc-300">
+            $
+          </label>
+          <input
+            type="number"
+            min={1}
+            step={1}
+            value={limit}
+            onChange={(e) => setLimit(Number(e.target.value) || 0)}
+            disabled={!sessionWallet}
+            className="w-24 rounded-lg border border-zinc-300 bg-transparent px-3 py-1.5 text-sm outline-none focus:border-sky-500 disabled:opacity-50 dark:border-zinc-700"
+          />
+          <span className="text-xs text-zinc-500">per day</span>
+          <button
+            type="button"
+            onClick={() => void save()}
+            disabled={!sessionWallet || saving}
+            className="rounded-full bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sky-700 disabled:opacity-50"
+          >
+            {saving ? "Saving…" : saved ? "Saved ✓" : "Save"}
+          </button>
+        </div>
       </div>
       {!sessionWallet && (
         <p className="mt-2 text-xs text-zinc-400">

@@ -138,7 +138,7 @@ export default function BottomBar() {
   const pathname = usePathname();
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-30 border-t border-zinc-200 bg-white/95 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/95">
+    <nav className="fixed bottom-0 left-0 right-0 z-30 border-t border-sky-100 bg-[#f4fbff]/95 backdrop-blur dark:border-sky-900/40 dark:bg-[#051c30]/95">
       <div
         className="mx-auto flex max-w-2xl items-stretch justify-around px-2 pb-[env(safe-area-inset-bottom)] pt-2"
       >

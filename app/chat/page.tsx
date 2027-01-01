@@ -16,13 +16,33 @@ import {
 } from "@/lib/chats";
 import type { ChatMessage } from "@/components/MessageBubble";
 
+/** "Now" today, "Tue" this week, "31 Dec" older, from a timestamp. */
+function timeLabel(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const now = new Date();
+  const startOfToday = new Date(now);
+  startOfToday.setHours(0, 0, 0, 0);
+  const startOfDate = new Date(date);
+  startOfDate.setHours(0, 0, 0, 0);
+  const daysAgo = Math.round(
+    (startOfToday.getTime() - startOfDate.getTime()) / 86_400_000
+  );
+  if (daysAgo <= 0) return "Now";
+  if (daysAgo === 1) return "Yesterday";
+  if (daysAgo < 7) {
+    return date.toLocaleDateString("en-NG", { weekday: "short" });
+  }
+  return date.toLocaleDateString("en-NG", { month: "short", day: "numeric" });
+}
+
 /**
- * Chat page: a list of chats the user can create, name and switch
- * between, with the active chat open below. Each chat keeps its own
- * messages in localStorage. A `?say=` link (from the Top-ups page)
- * sends that message to mie once when the page loads; switching
- * chats does not resend it. The `?say=` value is read on the client,
- * so this page needs no server-side searchParams handling.
+ * Chat page: a searchable list of chats the user can create, name
+ * and switch between, with the active chat open below. Each chat
+ * keeps its own messages in localStorage. A `?say=` link (from the
+ * Top-ups page) sends that message to mie once when the page loads;
+ * switching chats does not resend it. The `?say=` value is read on
+ * the client, so this page needs no server-side searchParams handling.
  */
 function ChatList() {
   const searchParams = useSearchParams();
@@ -35,6 +55,7 @@ function ChatList() {
   const [chats, setChats] = useState<ChatSession[]>([]);
   const [activeId, setActiveId] = useState<string>(MAIN_CHAT_ID);
   const [loaded, setLoaded] = useState(false);
+  const [query, setQuery] = useState("");
   const [newTitle, setNewTitle] = useState("");
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameTitle, setRenameTitle] = useState("");
@@ -53,6 +74,15 @@ function ChatList() {
   }, [loaded]);
 
   const active = chats.find((c) => c.id === activeId) ?? chats[0] ?? null;
+
+  const visible = chats.filter((chat) => {
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    const last = chat.messages[chat.messages.length - 1]?.text ?? "";
+    return (
+      chat.title.toLowerCase().includes(q) || last.toLowerCase().includes(q)
+    );
+  });
 
   function saveMessages(id: string, messages: ChatMessage[]) {
     setChats((prev) => {
@@ -84,21 +114,31 @@ function ChatList() {
       <SupportedWallets />
 
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Chats</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Your chats</h1>
         <p className="text-sm text-zinc-500 dark:text-zinc-400">
-          Your conversations with mie. Pick one to continue it, or start
-          a new one.
+          Every conversation with mie, kept separate. Home is always your
+          main chat.
         </p>
+      </div>
+
+      <div className="flex gap-2">
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search chats"
+          className="min-w-0 flex-1 rounded-full border border-zinc-300 bg-white px-4 py-2 text-sm outline-none focus:border-sky-500 dark:border-zinc-700 dark:bg-zinc-900"
+        />
       </div>
 
       <div className="flex flex-col gap-2">
         {loaded &&
-          chats.map((chat) => {
+          visible.map((chat) => {
             const isActive = active?.id === chat.id;
+            const last = chat.messages[chat.messages.length - 1];
             return (
               <div
                 key={chat.id}
-                className={`flex items-center gap-2 rounded-2xl border px-3 py-2 ${
+                className={`flex items-center gap-2 rounded-2xl border px-3 py-2.5 ${
                   isActive
                     ? "border-sky-300 bg-sky-50 dark:border-sky-700 dark:bg-sky-900/20"
                     : "border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"
@@ -109,18 +149,23 @@ function ChatList() {
                   onClick={() => setActiveId(chat.id)}
                   className="min-w-0 flex-1 text-left"
                 >
-                  <span className="block truncate text-sm font-semibold">
-                    {chat.title}
+                  <span className="flex items-baseline justify-between gap-2">
+                    <span className="min-w-0 truncate text-sm font-semibold">
+                      {chat.title}
+                      {chat.id === MAIN_CHAT_ID && (
+                        <span className="ml-2 rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">
+                          HOME
+                        </span>
+                      )}
+                    </span>
+                    <span className="shrink-0 text-[11px] text-zinc-400">
+                      {timeLabel(chat.updatedAt ?? chat.createdAt)}
+                    </span>
                   </span>
-                  <span className="block text-xs text-zinc-500 dark:text-zinc-400">
-                    {new Date(chat.createdAt).toLocaleDateString("en-NG", {
-                      month: "short",
-                      day: "numeric",
-                      year: "numeric",
-                    })}
-                    {" · "}
-                    {chat.messages.length} message
-                    {chat.messages.length === 1 ? "" : "s"}
+                  <span className="block truncate text-xs text-zinc-500 dark:text-zinc-400">
+                    {last
+                      ? `${last.role === "user" ? "You: " : "mie: "}${last.text}`
+                      : `${chat.messages.length} message${chat.messages.length === 1 ? "" : "s"}`}
                   </span>
                 </button>
                 {renamingId === chat.id ? (
@@ -154,6 +199,11 @@ function ChatList() {
               </div>
             );
           })}
+        {loaded && visible.length === 0 && (
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            No chat matches that search.
+          </p>
+        )}
       </div>
 
       <form
@@ -167,7 +217,7 @@ function ChatList() {
           value={newTitle}
           onChange={(e) => setNewTitle(e.target.value)}
           placeholder="Name a new chat (optional)"
-          className="min-w-0 flex-1 rounded-full border border-zinc-300 bg-transparent px-4 py-2 text-sm outline-none focus:border-sky-500 dark:border-zinc-700"
+          className="min-w-0 flex-1 rounded-full border border-zinc-300 bg-white px-4 py-2 text-sm outline-none focus:border-sky-500 dark:border-zinc-700 dark:bg-zinc-900"
         />
         <button
           type="submit"

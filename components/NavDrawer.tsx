@@ -1,8 +1,12 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useWallet } from "@solana/wallet-adapter-react";
+import { useActiveWallet } from "@/hooks/useSession";
+import { NAME_CHANGED_EVENT } from "@/components/UsernameSettings";
+import MieLogo from "@/components/MieLogo";
 
 const NAV = [
   { href: "/", label: "Home" },
@@ -13,6 +17,9 @@ const NAV = [
   { href: "/schedule", label: "Schedule" },
   { href: "/settings", label: "Settings" },
 ];
+
+const NAME_KEY = "mie-user-name";
+const LEGACY_NAME_KEY = "gumi-user-name";
 
 /**
  * Swipeable navigation drawer, like the chat-history sidebar in a
@@ -30,6 +37,9 @@ export default function NavDrawer({
   onClose: () => void;
 }) {
   const pathname = usePathname();
+  const { wallet } = useWallet();
+  const active = useActiveWallet();
+  const [name, setName] = useState("");
   const gesture = useRef<{
     startX: number;
     startY: number;
@@ -41,6 +51,24 @@ export default function NavDrawer({
     // Close the drawer whenever the page changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
+
+  // The name on the user card, kept in step with Settings.
+  useEffect(() => {
+    const read = () => {
+      try {
+        setName(
+          localStorage.getItem(NAME_KEY) ??
+            localStorage.getItem(LEGACY_NAME_KEY) ??
+            ""
+        );
+      } catch {
+        setName("");
+      }
+    };
+    read();
+    window.addEventListener(NAME_CHANGED_EVENT, read);
+    return () => window.removeEventListener(NAME_CHANGED_EVENT, read);
+  }, []);
 
   useEffect(() => {
     function onTouchStart(e: TouchEvent) {
@@ -88,6 +116,12 @@ export default function NavDrawer({
     };
   }, [open, onOpen, onClose]);
 
+  const walletLine = !active
+    ? "No wallet connected yet"
+    : active.mode === "agentic"
+      ? "Agentic wallet"
+      : `${wallet?.adapter.name ?? "Wallet"} connected`;
+
   return (
     <>
       <div
@@ -104,9 +138,23 @@ export default function NavDrawer({
         }`}
       >
         <div className="flex items-center gap-2 border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
-          <span className="text-xl font-bold tracking-tight">mie</span>
+          <MieLogo size={32} />
+          <span className="text-xl font-bold tracking-tight">mie.</span>
           <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">
             DEVNET
+          </span>
+        </div>
+        <div className="mx-3 mt-3 flex items-center gap-3 rounded-2xl bg-sky-50 px-3 py-2.5 dark:bg-sky-900/20">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-600 text-sm font-bold text-white">
+            {name ? name.charAt(0).toUpperCase() : "?"}
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-semibold">
+              {name || "Your name"}
+            </span>
+            <span className="block text-xs text-zinc-500 dark:text-zinc-400">
+              {walletLine}
+            </span>
           </span>
         </div>
         <nav className="flex flex-col gap-1 px-3 py-3">

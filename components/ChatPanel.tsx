@@ -5,13 +5,18 @@ import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { VersionedTransaction } from "@solana/web3.js";
 import MessageBubble, { type ChatMessage } from "./MessageBubble";
 import { authHeaders, getSession } from "@/lib/client-auth";
-import { useSessionWallet, useSignIn } from "@/hooks/useSession";
+import { getLocalKeypair } from "@/lib/local-wallet";
+import {
+  useActiveWallet,
+  useSessionWallet,
+  useSignIn,
+} from "@/hooks/useSession";
 
 const QUICK_ACTIONS = [
   "Buy me 80 CP",
   "Convert 0.5 SOL to USDC",
   "What's my balance?",
-  "Mint this NFT at 6pm",
+  "Send SOL",
 ];
 
 const NAME_KEY = "mie-user-name";
@@ -67,22 +72,30 @@ function greetingFor(name: string | null): ChatMessage {
  * `externalMessage` lets the catalog send a message ("Buy me 80 CP").
  * `initialMessages` and `onMessagesChange` let a parent own the
  * message list, so several chats can each keep their own history.
+ * `compact` hides the panel's own header, the parent shows the
+ * greeting instead. `pinnedInput` lets the page scroll while the
+ * message box stays pinned above the bottom bar.
  */
 export default function ChatPanel({
   onOrderCreated,
   externalMessage,
   initialMessages,
   onMessagesChange,
+  compact = false,
+  pinnedInput = false,
 }: {
   onOrderCreated?: () => void;
   externalMessage?: { text: string; nonce: number } | null;
   initialMessages?: ChatMessage[];
   onMessagesChange?: (messages: ChatMessage[]) => void;
+  compact?: boolean;
+  pinnedInput?: boolean;
 }) {
   const { publicKey, signTransaction } = useWallet();
   const { connection } = useConnection();
+  const activeWallet = useActiveWallet();
   const sessionWallet = useSessionWallet();
-  const { signIn } = useSignIn();
+  const { signIn, signInWithLocal } = useSignIn();
   const [messages, setMessages] = useState<ChatMessage[]>(
     initialMessages && initialMessages.length > 0
       ? initialMessages
@@ -109,15 +122,20 @@ export default function ChatPanel({
   async function send(text: string) {
     const trimmed = text.trim();
     if (!trimmed || sending) return;
-    // The wallet is connected but not signed in, and this looks like a
+    // A wallet is in use but not signed in, and this looks like a
     // wallet action. Sign in first, so the chat knows whose wallet it
     // is. Without a session the server sees no wallet at all and just
-    // asks to connect one, even though one is already connected.
+    // asks to connect one, even though one is already in use. In
+    // Agentic mode the device wallet signs, no extension is involved.
     let walletAddress = sessionWallet;
-    if (publicKey && !sessionWallet && looksLikeWalletAction(trimmed)) {
-      await signIn();
+    if (activeWallet && !sessionWallet && looksLikeWalletAction(trimmed)) {
+      if (activeWallet.mode === "agentic") {
+        await signInWithLocal();
+      } else {
+        await signIn();
+      }
       const session = getSession();
-      if (session?.wallet === publicKey.toBase58()) {
+      if (session?.wallet === activeWallet.address) {
         walletAddress = session.wallet;
       } else {
         setInput("");
@@ -176,10 +194,13 @@ export default function ChatPanel({
    * Sign and send a swap the agent built. The transaction is only good
    * for a minute or so (its blockhash expires), so a late tap fails
    * and the user asks again for a fresh quote. A rejected signature
-   * stops here, nothing retries on its own.
+   * stops here, nothing retries on its own. In Agentic mode the device
+   * wallet signs it, since there is no extension to ask.
    */
   async function signSwap(txBase64: string) {
-    if (signingSwap || !publicKey || !signTransaction) return;
+    if (signingSwap) return;
+    const localKeypair = getLocalKeypair();
+    if (!publicKey && !localKeypair) return;
     setSigningSwap(true);
     const clearButton = () =>
       setMessages((m) =>
@@ -189,10 +210,16 @@ export default function ChatPanel({
       );
     try {
       const tx = VersionedTransaction.deserialize(base64ToBytes(txBase64));
-      const signed = await signTransaction(tx);
-      const signature = await connection.sendRawTransaction(
-        signed.serialize()
-      );
+      let signature: string;
+      if (signTransaction && publicKey) {
+        const signed = await signTransaction(tx);
+        signature = await connection.sendRawTransaction(signed.serialize());
+      } else if (localKeypair) {
+        tx.sign([localKeypair]);
+        signature = await connection.sendRawTransaction(tx.serialize());
+      } else {
+        return;
+      }
       await connection.confirmTransaction(signature, "confirmed");
       clearButton();
       setMessages((m) => [
@@ -323,18 +350,26 @@ export default function ChatPanel({
 
   return (
     <section className="flex flex-col rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-      <div className="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
-        <h2 className="text-sm font-semibold">Chat with mie</h2>
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          {sessionWallet
-            ? "Wallet connected and signed in, I can spend inside your limit."
-            : publicKey
-              ? "Wallet connected. Sign in from the wallet menu so I can buy and swap for you."
-              : "Connect your wallet so I can buy and swap for you."}
-        </p>
-      </div>
+      {!compact && (
+        <div className="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+          <h2 className="text-sm font-semibold">Chat with mie</h2>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            {sessionWallet
+              ? activeWallet?.mode === "agentic"
+                ? "Agentic wallet signed in, I can act inside your limit."
+                : "Wallet connected and signed in, I can spend inside your limit."
+              : activeWallet
+                ? "Wallet connected. Sign in from the wallet menu so I can buy and swap for you."
+                : "Connect your wallet so I can buy and swap for you."}
+          </p>
+        </div>
+      )}
 
-      <div className="flex max-h-[420px] flex-col gap-3 overflow-y-auto px-4 py-4">
+      <div
+        className={`flex flex-col gap-3 px-4 py-4 ${
+          pinnedInput ? "" : "max-h-[420px] overflow-y-auto"
+        }`}
+      >
         {messages.map((message, i) => (
           <MessageBubble
             key={i}
@@ -357,7 +392,7 @@ export default function ChatPanel({
             type="button"
             onClick={() => void send(action)}
             disabled={sending}
-            className="rounded-full border border-zinc-200 px-3 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            className="rounded-full border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 shadow-sm hover:bg-sky-50 hover:text-sky-700 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-sky-900/30 dark:hover:text-sky-300"
           >
             {action}
           </button>
@@ -365,7 +400,11 @@ export default function ChatPanel({
       </div>
 
       <form
-        className="flex gap-2 border-t border-zinc-200 p-3 dark:border-zinc-800"
+        className={`flex gap-2 border-t border-zinc-200 p-3 dark:border-zinc-800 ${
+          pinnedInput
+            ? "sticky bottom-20 z-10 rounded-b-2xl bg-white shadow-[0_-8px_16px_-12px_rgba(0,0,0,0.25)] dark:bg-zinc-900"
+            : ""
+        }`}
         onSubmit={(e) => {
           e.preventDefault();
           void send(input);

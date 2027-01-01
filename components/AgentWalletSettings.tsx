@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { authHeaders } from "@/lib/client-auth";
+import { useState } from "react";
+import { useAgentWallet } from "@/hooks/useAgentWallet";
 import { useSessionWallet } from "@/hooks/useSession";
 
 /**
@@ -11,42 +11,9 @@ import { useSessionWallet } from "@/hooks/useSession";
  */
 export default function AgentWalletSettings() {
   const sessionWallet = useSessionWallet();
-  const [agentWallet, setAgentWallet] = useState("");
-  const [sol, setSol] = useState<number | null>(null);
-  const [usdc, setUsdc] = useState<number | null>(null);
-  const [loading, setLoading] = useState(false);
+  const { agentWallet, sol, usdc, loading, error, refresh } =
+    useAgentWallet();
   const [copied, setCopied] = useState(false);
-  const [error, setError] = useState("");
-
-  async function load() {
-    if (!sessionWallet) return;
-    setLoading(true);
-    setError("");
-    try {
-      const res = await fetch(`/api/agent-wallet?wallet=${sessionWallet}`, {
-        headers: authHeaders(),
-      });
-      if (!res.ok) throw new Error("Could not load the agent wallet.");
-      const data = (await res.json()) as {
-        agentWallet?: string;
-        sol?: number;
-        usdc?: number;
-      };
-      setAgentWallet(data.agentWallet ?? "");
-      setSol(typeof data.sol === "number" ? data.sol : null);
-      setUsdc(typeof data.usdc === "number" ? data.usdc : null);
-    } catch {
-      setError("Could not load the agent wallet right now.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    if (sessionWallet) void load();
-    // Only when the signed-in wallet changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessionWallet]);
 
   async function copy() {
     if (!agentWallet) return;
@@ -92,7 +59,7 @@ export default function AgentWalletSettings() {
             </button>
             <button
               type="button"
-              onClick={() => void load()}
+              onClick={() => void refresh()}
               disabled={loading}
               className="rounded-full border border-zinc-300 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
             >
