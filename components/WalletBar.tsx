@@ -7,7 +7,7 @@ import { useAgentWallet } from "@/hooks/useAgentWallet";
 import ThemeToggle from "@/components/ThemeToggle";
 import ConnectButton from "@/components/ConnectButton";
 import NavDrawer from "@/components/NavDrawer";
-import MieLogo from "@/components/MieLogo";
+import MieHead from "@/components/MieHead";
 
 /**
  * Top bar on every page: the logo mark (tap it to open the menu
@@ -44,7 +44,7 @@ export default function WalletBar() {
               title="Menu"
               className="mie-icon-hover flex shrink-0 items-center justify-center rounded-xl"
             >
-              <MieLogo size={36} />
+              <MieHead size={36} badge />
             </button>
             <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">
               DEVNET

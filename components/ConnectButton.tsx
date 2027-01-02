@@ -23,7 +23,13 @@ import { useWalletError } from "./WalletProvider";
  * straight to it on tap instead of showing the list. That sent Timi
  * straight to Phantom with no way to pick another wallet.
  */
-export default function ConnectButton() {
+export default function ConnectButton({
+  label = "Connect Wallet",
+  variant = "primary",
+}: {
+  label?: string;
+  variant?: "primary" | "secondary";
+} = {}) {
   const { publicKey, disconnect, select, wallet, connected, connecting } =
     useWallet();
   const { setVisible } = useWalletModal();
@@ -196,9 +202,13 @@ export default function ConnectButton() {
         <button
           type="button"
           onClick={() => setSheetOpen(true)}
-          className="rounded-full bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700"
+          className={
+            variant === "secondary"
+              ? "rounded-full border border-sky-600 bg-white px-4 py-2 text-sm font-semibold text-sky-700 hover:bg-sky-50 dark:border-sky-500 dark:bg-transparent dark:text-sky-300 dark:hover:bg-sky-900/20"
+              : "rounded-full bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700"
+          }
         >
-          Connect Wallet
+          {label}
         </button>
         {shownError && (
           <p className="absolute right-0 top-full z-50 mt-2 w-64 text-right text-xs font-medium text-red-600 dark:text-red-400">

@@ -4,6 +4,7 @@ import "./globals.css";
 import SolanaWalletProvider from "@/components/WalletProvider";
 import WalletBar from "@/components/WalletBar";
 import BottomBar from "@/components/BottomBar";
+import BootSplash from "@/components/BootSplash";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -38,9 +39,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full flex flex-col bg-[#f4fbff] text-zinc-900 dark:bg-[#051c30] dark:text-zinc-100">
         <SolanaWalletProvider>
+          <BootSplash />
           <WalletBar />
           {children}
-          <div aria-hidden="true" className="h-20 shrink-0" />
           <BottomBar />
         </SolanaWalletProvider>
       </body>

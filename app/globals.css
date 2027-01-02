@@ -40,3 +40,61 @@ body {
     transform: translateY(-2px) scale(1.12);
   }
 }
+
+/* mie's head floats gently up and down, 4.5s, the same bob the
+ * mockup uses on its home screen. No rotation or scale, just the
+ * vertical bob. Reduced motion stops it. */
+@keyframes mie-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mie-float {
+    animation: mie-float 4.5s ease-in-out infinite;
+  }
+}
+
+/* The loading line on the splash: a slow, unhurried liquid fill,
+ * about 2 seconds, with a soft ease so it lingers at the start.
+ * The blob at the leading edge pulses gently as it travels. */
+@keyframes mie-liquid-fill {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+@keyframes mie-liquid-blob {
+  0%,
+  100% {
+    transform: translateY(-50%) scale(1);
+  }
+  50% {
+    transform: translateY(-50%) scale(1.25);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mie-liquid-fill {
+    animation: mie-liquid-fill 2s cubic-bezier(0.25, 0.1, 0.25, 1)
+      forwards;
+  }
+
+  .mie-liquid-blob {
+    animation: mie-liquid-blob 1s ease-in-out infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mie-liquid-fill {
+    width: 100%;
+  }
+}

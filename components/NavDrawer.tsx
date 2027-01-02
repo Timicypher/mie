@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { useActiveWallet } from "@/hooks/useSession";
 import { NAME_CHANGED_EVENT } from "@/components/UsernameSettings";
-import MieLogo from "@/components/MieLogo";
+import MieHead from "@/components/MieHead";
 
 const NAV = [
   { href: "/", label: "Home" },
@@ -138,7 +138,7 @@ export default function NavDrawer({
         }`}
       >
         <div className="flex items-center gap-2 border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
-          <MieLogo size={32} />
+          <MieHead size={32} />
           <span className="text-xl font-bold tracking-tight">mie.</span>
           <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">
             DEVNET

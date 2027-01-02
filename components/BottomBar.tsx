@@ -129,16 +129,22 @@ const TABS = [
 ];
 
 /**
- * Bottom navigation bar, fixed on every page: six tabs for the six
- * main pages. Schedule stays in the swipeable drawer only, so the
- * bar stays at six. Sits under the drawer backdrop when the drawer
- * is open.
+ * Bottom navigation bar, fixed on every page in the main app: six
+ * tabs for the six main pages. Schedule stays in the swipeable
+ * drawer only, so the bar stays at six. Sits under the drawer
+ * backdrop when the drawer is open. Hidden on the landing page, so
+ * the landing page reads as a front door, not the app itself. The
+ * spacer keeps page content above the fixed bar.
  */
 export default function BottomBar() {
   const pathname = usePathname();
 
+  if (pathname === "/welcome") return null;
+
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-30 border-t border-sky-100 bg-[#f4fbff]/95 backdrop-blur dark:border-sky-900/40 dark:bg-[#051c30]/95">
+    <>
+      <div aria-hidden="true" className="h-20 shrink-0" />
+      <nav className="fixed bottom-0 left-0 right-0 z-30 border-t border-sky-100 bg-[#f4fbff]/95 backdrop-blur dark:border-sky-900/40 dark:bg-[#051c30]/95">
       <div
         className="mx-auto flex max-w-2xl items-stretch justify-around px-2 pb-[env(safe-area-inset-bottom)] pt-2"
       >
@@ -161,6 +167,7 @@ export default function BottomBar() {
           );
         })}
       </div>
-    </nav>
+      </nav>
+    </>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import ChatPanel from "@/components/ChatPanel";
-import MieLogo from "@/components/MieLogo";
+import MieHead from "@/components/MieHead";
 import { NAME_CHANGED_EVENT } from "@/components/UsernameSettings";
 import { useActiveWallet, useSessionWallet } from "@/hooks/useSession";
 import {
@@ -92,7 +92,7 @@ export default function Home() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col px-4 pt-6 pb-10">
       <section className="flex flex-col items-center px-1 pb-5 text-center">
-        <MieLogo size={64} />
+        <MieHead size={74} float />
         <h1 className="mt-3 text-2xl font-bold tracking-tight">
           {name ? `Hi, ${name}.` : "Hi, I'm mie."}
         </h1>
